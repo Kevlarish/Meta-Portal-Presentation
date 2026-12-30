@@ -9,8 +9,55 @@
     <h1 class="adm-title">{{ tourney.name }}</h1>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{{ tourney.url or '/matches' }}" target="_blank" class="adm-btn adm-btn--ghost">👁 Lihat di Situs</a>
     <a href="{{ url_for('admin_tournament_edit', tid=tourney.id) }}" class="adm-btn adm-btn--slate">Edit Turnamen</a>
     <a href="{{ url_for('admin_match_new', tid=tourney.id) }}" class="adm-btn adm-btn--green">+ Input Jadwal</a>
+  </div>
+</div>
+
+<!-- Info & Ringkasan Turnamen -->
+<div class="adm-card" style="margin-bottom:16px;border-left:4px solid {{ tourney.accent or '#17b890' }};">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+    <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:#cbd5e1;">
+      <span><strong style="color:#fff;">Status:</strong> <span class="adm-badge adm-badge--{{ tourney.status }}">{{ tourney.status }}</span></span>
+      <span><strong style="color:#fff;">Penyelenggara:</strong> {{ tourney.organizer or 'Riot Games' }}</span>
+      <span><strong style="color:#fff;">Region:</strong> {{ tourney.region or 'Global' }}</span>
+      <span><strong style="color:#fff;">Jadwal:</strong> {{ tourney.date_range or 'TBA' }}</span>
+      {% if tourney.location %}<span><strong style="color:#fff;">Lokasi:</strong> {{ tourney.location }}</span>{% endif %}
+      {% if tourney.prize_pool %}<span><strong style="color:#fff;">Prize Pool:</strong> {{ tourney.prize_pool }}</span>{% endif %}
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      {% for st, label, cls in [('live', 'Set Live', 'adm-btn--red'), ('upcoming', 'Upcoming', 'adm-btn--blue'), ('done', 'Selesai', 'adm-btn--green')] %}
+      <form method="post" action="{{ url_for('admin_tournament_status', tid=tourney.id) }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="status" value="{{ st }}">
+        <input type="hidden" name="next" value="detail">
+        <button type="submit" class="adm-btn {{ cls }} adm-btn--sm" {% if tourney.status == st %}disabled style="opacity:0.5;cursor:default;"{% endif %}>{{ label }}</button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% if tourney.description %}
+  <p style="margin:10px 0 0;font-size:13px;color:#94a3b8;line-height:1.5;">{{ tourney.description }}</p>
+  {% endif %}
+</div>
+
+<div class="adm-kpi-grid" style="margin-bottom:16px;">
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-label">Total Match</div>
+    <div class="adm-kpi-value">{{ match_kpi.total }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-label">Live</div>
+    <div class="adm-kpi-value" style="color:#fca5a5;">{{ match_kpi.live }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-label">Upcoming</div>
+    <div class="adm-kpi-value" style="color:#7dd3fc;">{{ match_kpi.upcoming }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-label">Selesai</div>
+    <div class="adm-kpi-value" style="color:#86efac;">{{ match_kpi.done }}</div>
   </div>
 </div>
 

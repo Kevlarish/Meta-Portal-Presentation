@@ -28,6 +28,13 @@
   </div>
 </div>
 
+<div class="adm-filter-row">
+  {% for key, label in [('all', 'Semua'), ('live', 'Live'), ('upcoming', 'Upcoming'), ('done', 'Selesai')] %}
+  <a href="{{ url_for('admin_dashboard', status=key, q=search_query or None) }}"
+     class="adm-pill{% if status_filter == key %} active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
 <div class="adm-card">
   <div class="adm-card-head">
     <div>
@@ -35,9 +42,12 @@
       <p class="adm-card-sub">Menampilkan seluruh data dari tournaments.json</p>
     </div>
     <form class="adm-search-form" method="get" action="{{ url_for('admin_dashboard') }}">
-      <input type="text" name="q" value="{{ search_query }}" class="adm-input" placeholder="Cari turnamen..." style="width:210px;padding:7px 10px;font-size:13px;">
+      {% if status_filter != 'all' %}
+      <input type="hidden" name="status" value="{{ status_filter }}">
+      {% endif %}
+      <input type="text" name="q" value="{{ search_query }}" class="adm-input" placeholder="Cari turnamen / region..." style="width:220px;padding:7px 10px;font-size:13px;">
       <button type="submit" class="adm-btn adm-btn--slate adm-btn--sm">Cari</button>
-      {% if search_query %}
+      {% if search_query or status_filter != 'all' %}
       <a href="{{ url_for('admin_dashboard') }}" class="adm-btn adm-btn--ghost adm-btn--sm">Reset</a>
       {% endif %}
     </form>
@@ -59,17 +69,28 @@
         {% for t in tournaments %}
         <tr>
           <td class="adm-id">#{{ t.num }}</td>
-          <td><strong>{{ t.name }}</strong><div style="font-size:11.5px;color:#94a3b8;">{{ t.organizer }}</div></td>
+          <td>
+            <strong>{{ t.name }}</strong>
+            <div style="font-size:11.5px;color:#94a3b8;">
+              {{ t.organizer }}{% if t.region %} • {{ t.region }}{% endif %}{% if t.prize_pool %} • {{ t.prize_pool }}{% endif %}
+            </div>
+          </td>
           <td>
             <span class="adm-badge adm-badge--{{ t.status }}">{{ t.status }}</span>
           </td>
           <td>{{ match_counts.get(t.id, 0) }}</td>
-          <td style="color:#cbd5e1;font-size:12.5px;">{{ t.date_range or 'TBA' }}</td>
+          <td style="color:#cbd5e1;font-size:12.5px;">
+            {{ t.date_range or 'TBA' }}
+            {% if t.location %}<div style="font-size:11px;color:#94a3b8;">{{ t.location }}</div>{% endif %}
+          </td>
           <td class="adm-text-right">
-            <button type="button" class="adm-btn adm-btn--slate adm-btn--sm"
-                    onclick="openTourneyModal('{{ t.id }}', {{ t.name | tojson }})">
-              Kelola →
-            </button>
+            <div class="adm-actions">
+              <a href="{{ url_for('admin_tournament_detail', tid=t.id) }}" class="adm-btn adm-btn--blue adm-btn--sm">Match</a>
+              <button type="button" class="adm-btn adm-btn--slate adm-btn--sm"
+                      onclick="openTourneyModal('{{ t.id }}', {{ t.name | tojson }}, '{{ t.status }}', {{ (t.url or '/matches') | tojson }})">
+                Kelola →
+              </button>
+            </div>
           </td>
         </tr>
         {% else %}
@@ -86,10 +107,29 @@
     <div style="font-size:28px;">⚙️</div>
     <h3>Pengaturan Turnamen</h3>
     <p>Anda memilih <strong id="modalTourneyName" style="color:#34d399;"></strong>.<br>Silakan pilih aksi yang ingin Anda lakukan:</p>
+
     <div class="adm-modal-btn-stack" id="modalMainActions">
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:4px;">
+        <form method="post" id="quickStatusLive" style="flex:1;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="live">
+          <button type="submit" class="adm-btn adm-btn--red adm-btn--sm" style="width:100%;">Set LIVE</button>
+        </form>
+        <form method="post" id="quickStatusUp" style="flex:1;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="upcoming">
+          <button type="submit" class="adm-btn adm-btn--blue adm-btn--sm" style="width:100%;">Upcoming</button>
+        </form>
+        <form method="post" id="quickStatusDone" style="flex:1;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="done">
+          <button type="submit" class="adm-btn adm-btn--green adm-btn--sm" style="width:100%;">Selesai</button>
+        </form>
+      </div>
       <a href="#" id="modalBtnDetail" class="adm-btn adm-btn--green">Lihat &amp; Kelola Match</a>
       <a href="#" id="modalBtnAddMatch" class="adm-btn adm-btn--blue">+ Input Jadwal Baru</a>
       <a href="#" id="modalBtnEdit" class="adm-btn adm-btn--slate">Edit Info Turnamen</a>
+      <a href="#" id="modalBtnViewSite" target="_blank" class="adm-btn adm-btn--ghost">👁 Lihat di Situs</a>
       <button type="button" class="adm-btn adm-btn--red" onclick="showDeleteConfirm()">Hapus Turnamen</button>
       <button type="button" class="adm-btn adm-btn--ghost" onclick="closeTourneyModal()">Batal</button>
     </div>
@@ -111,12 +151,17 @@
 
 {% block scripts %}
 <script>
-function openTourneyModal(id, name) {
+function openTourneyModal(id, name, status, siteUrl) {
+  const base = '/admin/tournaments/' + encodeURIComponent(id);
   document.getElementById('modalTourneyName').textContent = name;
-  document.getElementById('modalBtnDetail').href = '/admin/tournaments/' + encodeURIComponent(id);
-  document.getElementById('modalBtnAddMatch').href = '/admin/tournaments/' + encodeURIComponent(id) + '/matches/new';
-  document.getElementById('modalBtnEdit').href = '/admin/tournaments/' + encodeURIComponent(id) + '/edit';
-  document.getElementById('modalDeleteForm').action = '/admin/tournaments/' + encodeURIComponent(id) + '/delete';
+  document.getElementById('modalBtnDetail').href = base;
+  document.getElementById('modalBtnAddMatch').href = base + '/matches/new';
+  document.getElementById('modalBtnEdit').href = base + '/edit';
+  document.getElementById('modalBtnViewSite').href = siteUrl || '/matches';
+  document.getElementById('modalDeleteForm').action = base + '/delete';
+  document.getElementById('quickStatusLive').action = base + '/status';
+  document.getElementById('quickStatusUp').action = base + '/status';
+  document.getElementById('quickStatusDone').action = base + '/status';
   document.getElementById('confirmDeleteInput').value = '';
   hideDeleteConfirm();
   document.getElementById('tourneyModal').classList.add('open');

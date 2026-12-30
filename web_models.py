@@ -665,15 +665,21 @@ class TournamentStore(_JsonStore):
                 }
             self._commit()
 
-    def get_all(self, query: str = "") -> list[dict]:
+    def get_all(self, query: str = "", status: str = "") -> list[dict]:
         items = self._ensure()
         q = (query or "").strip().lower()
+        st = (status or "").strip().lower()
         out = [dict(v) for v in items.values()]
         out.sort(key=lambda x: int(x.get("num", 9999)))
+        if st in ("live", "upcoming", "done"):
+            out = [x for x in out if str(x.get("status", "")).lower() == st]
         if q:
             out = [
                 x for x in out
-                if q in x.get("name", "").lower() or q in x.get("organizer", "").lower()
+                if q in x.get("name", "").lower()
+                or q in x.get("organizer", "").lower()
+                or q in x.get("region", "").lower()
+                or q in x.get("location", "").lower()
             ]
         return out
 
@@ -681,7 +687,18 @@ class TournamentStore(_JsonStore):
         v = self._ensure().get(tid)
         return dict(v) if v else None
 
-    def create(self, name: str, organizer: str, status: str, date_range: str, accent: str = "#17b890") -> tuple[bool, str, dict | None]:
+    def create(
+        self,
+        name: str,
+        organizer: str,
+        status: str,
+        date_range: str,
+        accent: str = "#17b890",
+        region: str = "Global",
+        prize_pool: str = "",
+        location: str = "",
+        description: str = "",
+    ) -> tuple[bool, str, dict | None]:
         name = (name or "").strip()[:120]
         if not name:
             return False, "Nama turnamen wajib diisi.", None
@@ -701,13 +718,29 @@ class TournamentStore(_JsonStore):
                 "status": status,
                 "date_range": (date_range or "").strip()[:60],
                 "accent": accent,
+                "region": (region or "Global").strip()[:40],
+                "prize_pool": (prize_pool or "").strip()[:40],
+                "location": (location or "").strip()[:80],
+                "description": (description or "").strip()[:500],
                 "url": "",
             }
             items[tid] = rec
             ok, msg = self._commit("Turnamen berhasil ditambahkan.")
             return ok, msg, (dict(rec) if ok else None)
 
-    def update(self, tid: str, name: str, organizer: str, status: str, date_range: str, accent: str = "#17b890") -> tuple[bool, str]:
+    def update(
+        self,
+        tid: str,
+        name: str,
+        organizer: str,
+        status: str,
+        date_range: str,
+        accent: str = "#17b890",
+        region: str = "Global",
+        prize_pool: str = "",
+        location: str = "",
+        description: str = "",
+    ) -> tuple[bool, str]:
         name = (name or "").strip()[:120]
         if not name:
             return False, "Nama turnamen wajib diisi."
@@ -724,8 +757,23 @@ class TournamentStore(_JsonStore):
                 "status": status,
                 "date_range": (date_range or "").strip()[:60],
                 "accent": accent,
+                "region": (region or "Global").strip()[:40],
+                "prize_pool": (prize_pool or "").strip()[:40],
+                "location": (location or "").strip()[:80],
+                "description": (description or "").strip()[:500],
             })
             return self._commit("Turnamen berhasil diperbarui.")
+
+    def set_status(self, tid: str, status: str) -> tuple[bool, str]:
+        status = (status or "").strip().lower()
+        if status not in ("live", "upcoming", "done"):
+            return False, "Status turnamen tidak valid."
+        with self._locked():
+            items = self._ensure()
+            if tid not in items:
+                return False, "Turnamen tidak ditemukan."
+            items[tid]["status"] = status
+            return self._commit(f"Status turnamen diubah menjadi {status.upper()}.")
 
     def delete(self, tid: str) -> tuple[bool, str]:
         with self._locked():

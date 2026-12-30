@@ -1543,12 +1543,15 @@ def _parse_player_rows(prefix: str, count: int = 5) -> list[dict]:
 @admin_required
 def admin_dashboard():
     q = request.args.get("q", "").strip()
+    status_filter = request.args.get("status", "all").lower()
+    if status_filter not in ("all", "live", "upcoming", "done"):
+        status_filter = "all"
     tstore = get_tournaments()
     mstore = get_matches()
     nstore = get_news()
 
     all_tournaments = tstore.get_all()
-    filtered_tournaments = tstore.get_all(q) if q else all_tournaments
+    filtered_tournaments = tstore.get_all(q, "" if status_filter == "all" else status_filter)
     all_matches = mstore.get_all()
     all_news = nstore.get_all()
 
@@ -1569,6 +1572,7 @@ def admin_dashboard():
         tournaments=filtered_tournaments,
         match_counts=match_counts,
         search_query=q,
+        status_filter=status_filter,
         kpi=kpi,
     )
 
@@ -1583,6 +1587,10 @@ def admin_tournament_new():
             status=request.form.get("status", "upcoming"),
             date_range=request.form.get("date_range", ""),
             accent=request.form.get("accent", "#17b890"),
+            region=request.form.get("region", "Global"),
+            prize_pool=request.form.get("prize_pool", ""),
+            location=request.form.get("location", ""),
+            description=request.form.get("description", ""),
         )
         flash(msg, "ok" if ok else "error")
         if ok:
@@ -1611,16 +1619,32 @@ def admin_tournament_edit(tid):
             status=request.form.get("status", "upcoming"),
             date_range=request.form.get("date_range", ""),
             accent=request.form.get("accent", "#17b890"),
+            region=request.form.get("region", "Global"),
+            prize_pool=request.form.get("prize_pool", ""),
+            location=request.form.get("location", ""),
+            description=request.form.get("description", ""),
         )
         flash(msg, "ok" if ok else "error")
         if ok:
-            return redirect(url_for("admin_dashboard"))
+            return redirect(url_for("admin_tournament_detail", tid=tid))
     return render_template(
         "admin/tournament_form.html",
         active_nav="dashboard",
         mode="edit",
         tourney=t,
     )
+
+
+@app.route("/admin/tournaments/<tid>/status", methods=["POST"])
+@admin_required
+def admin_tournament_status(tid):
+    new_status = request.form.get("status", "").strip().lower()
+    ok, msg = get_tournaments().set_status(tid, new_status)
+    flash(msg, "ok" if ok else "error")
+    next_url = request.form.get("next", "")
+    if next_url == "detail":
+        return redirect(url_for("admin_tournament_detail", tid=tid))
+    return redirect(url_for("admin_dashboard"))
 
 
 @app.route("/admin/tournaments/<tid>/delete", methods=["POST"])
@@ -1651,15 +1675,23 @@ def admin_tournament_detail(tid):
     status_filter = request.args.get("status", "all").lower()
     if status_filter not in ("all", "upcoming", "live", "done"):
         status_filter = "all"
-    matches_list = get_matches().get_all(
-        tournament_id=tid,
-        status=None if status_filter == "all" else status_filter,
-    )
+    mstore = get_matches()
+    all_t_matches = mstore.get_all(tournament_id=tid)
+    match_kpi = {
+        "total": len(all_t_matches),
+        "live": sum(1 for m in all_t_matches if m.get("status") == "live"),
+        "upcoming": sum(1 for m in all_t_matches if m.get("status") == "upcoming"),
+        "done": sum(1 for m in all_t_matches if m.get("status") == "done"),
+    }
+    matches_list = all_t_matches if status_filter == "all" else [
+        m for m in all_t_matches if m.get("status") == status_filter
+    ]
     return render_template(
         "admin/tournament_detail.html",
         active_nav="dashboard",
         tourney=t,
         matches=matches_list,
+        match_kpi=match_kpi,
         status_filter=status_filter,
     )
 

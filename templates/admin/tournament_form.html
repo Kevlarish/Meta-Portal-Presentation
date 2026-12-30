@@ -3,7 +3,14 @@
 {% block content %}
 <div class="adm-header">
   <div>
-    <div class="adm-breadcrumb"><a href="{{ url_for('admin_dashboard') }}">Admin / Dashboard</a> / {{ 'Edit Turnamen' if mode == 'edit' else 'Tambah Turnamen' }}</div>
+    <div class="adm-breadcrumb">
+      <a href="{{ url_for('admin_dashboard') }}">Admin / Dashboard</a> /
+      {% if mode == 'edit' %}
+      <a href="{{ url_for('admin_tournament_detail', tid=tourney.id) }}">{{ tourney.name }}</a> / Edit
+      {% else %}
+      Tambah Turnamen
+      {% endif %}
+    </div>
     <h1 class="adm-title">{{ 'Edit Turnamen' if mode == 'edit' else 'Tambah Turnamen Baru' }}</h1>
   </div>
 </div>
@@ -45,8 +52,35 @@
       </div>
     </div>
 
+    <div class="adm-grid-3" style="margin-top:16px;">
+      <div class="adm-field">
+        <label for="tRegion">Region</label>
+        <select id="tRegion" name="region" class="adm-select">
+          {% for rg in ['Global', 'Pacific', 'Americas', 'EMEA', 'China', 'Korea', 'Japan'] %}
+          <option value="{{ rg }}" {% if (tourney.region or 'Global') == rg %}selected{% endif %}>{{ rg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="adm-field">
+        <label for="tLoc">Lokasi Venue</label>
+        <input id="tLoc" name="location" type="text" class="adm-input" maxlength="80"
+               value="{{ tourney.location or '' }}" placeholder="Contoh: Santiago, Chile">
+      </div>
+      <div class="adm-field">
+        <label for="tPrize">Prize Pool</label>
+        <input id="tPrize" name="prize_pool" type="text" class="adm-input" maxlength="40"
+               value="{{ tourney.prize_pool or '' }}" placeholder="Contoh: $1,000,000">
+      </div>
+    </div>
+
+    <div class="adm-field" style="margin-top:16px;">
+      <label for="tDesc">Deskripsi Turnamen <span class="adm-hint">(opsional)</span></label>
+      <textarea id="tDesc" name="description" class="adm-textarea" style="min-height:95px;" maxlength="500"
+                placeholder="Ringkasan singkat format, peserta, atau catatan turnamen...">{{ tourney.description or '' }}</textarea>
+    </div>
+
     <div class="adm-form-actions">
-      <a href="{{ url_for('admin_dashboard') }}" class="adm-btn adm-btn--ghost">Kembali</a>
+      <a href="{{ url_for('admin_tournament_detail', tid=tourney.id) if mode == 'edit' else url_for('admin_dashboard') }}" class="adm-btn adm-btn--ghost">Kembali</a>
       <button type="submit" class="adm-btn adm-btn--green">{{ 'Simpan Perubahan' if mode == 'edit' else 'Simpan Turnamen' }}</button>
     </div>
   </form>
