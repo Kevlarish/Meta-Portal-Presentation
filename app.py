@@ -816,12 +816,19 @@ def match_detail(match_id):
 @login_required
 def watch():
     match_id = request.args.get("id", "").strip()
-    stored = get_matches().get(match_id) if match_id else None
-    if stored:
-        watch_data = _match_to_watch_view(stored)
-    else:
-        watch_data = get_watch_match(match_id)
-    room_id = watch_data.get("id") or LIVE_WATCH_MATCH["id"]
+    mstore = get_matches()
+    if not match_id:
+        live_list = mstore.get_all(status="live") or mstore.get_all(status="upcoming")
+        if live_list:
+            return redirect(url_for("watch", id=live_list[0]["id"]))
+        flash("Belum ada pertandingan yang sedang berlangsung.", "warn")
+        return redirect(url_for("matches"))
+    stored = mstore.get(match_id)
+    if not stored:
+        flash("Pertandingan tidak ditemukan.", "warn")
+        return redirect(url_for("matches"))
+    watch_data = _match_to_watch_view(stored)
+    room_id = watch_data["id"]
     chat_messages = get_chat().get_messages(match_id=room_id)
     return render_template("watch.html", watch_data=watch_data, chat_messages=chat_messages)
 
