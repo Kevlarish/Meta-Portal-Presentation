@@ -826,6 +826,101 @@ def watch():
     return render_template("watch.html", watch_data=watch_data, chat_messages=chat_messages)
 
 
+def _safe_int(val, default: int = 0) -> int:
+    try:
+        return int(str(val).strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _merge_match_player_stats(base_players: list[dict]) -> list[dict]:
+    """Gabungkan statistik pemain dari matches.json (Input Result Admin) ke STATS_PLAYERS_DATA."""
+    by_name: dict[str, dict] = {}
+    for p in base_players:
+        cp = dict(p)
+        cp["agents"] = list(p.get("agents") or [])
+        by_name[cp["player"].strip().lower()] = cp
+
+    def _apply_row(row: dict, team_code: str, flag: str, rounds: int):
+        name = (row.get("name") or "").strip()
+        if not name:
+            return
+        key = name.lower()
+        k = _safe_int(row.get("kills"), 0)
+        d = _safe_int(row.get("deaths"), 0)
+        a = _safe_int(row.get("assists"), 0)
+        fk = _safe_int(row.get("fk"), 0)
+        fd = _safe_int(row.get("fd"), 0)
+        acs = float(_safe_int(row.get("acs"), 0))
+        agent = (row.get("agent") or "").strip()
+        hs_raw = (row.get("hs") or "").strip()
+        rnd = max(1, rounds)
+
+        if key in by_name:
+            rec = by_name[key]
+            prev_rnd = _safe_int(rec.get("rnd"), 0)
+            new_rnd = prev_rnd + rnd
+            rec["rnd"] = new_rnd
+            rec["k"] = _safe_int(rec.get("k"), 0) + k
+            rec["d"] = _safe_int(rec.get("d"), 0) + d
+            rec["a"] = _safe_int(rec.get("a"), 0) + a
+            rec["fk"] = _safe_int(rec.get("fk"), 0) + fk
+            rec["kmax"] = max(_safe_int(rec.get("kmax"), 0), k)
+            if new_rnd > 0:
+                rec["acs"] = round(((float(rec.get("acs", 0)) * prev_rnd) + (acs * rnd)) / new_rnd, 1)
+                rec["kpr"] = round(rec["k"] / new_rnd, 2)
+                rec["apr"] = round(rec["a"] / new_rnd, 2)
+                rec["fkpr"] = round(rec["fk"] / new_rnd, 2)
+            rec["kd"] = round(rec["k"] / max(1, rec["d"]), 2)
+            if agent and agent not in rec["agents"]:
+                rec["agents"].append(agent)
+                rec["agents"] = rec["agents"][:3]
+            if not rec.get("team") and team_code:
+                rec["team"] = team_code
+        else:
+            kd = round(k / max(1, d), 2)
+            est_rating = round(min(1.6, max(0.6, (acs / 200.0) * 0.6 + kd * 0.4)), 2)
+            tier = "S" if est_rating >= 1.20 else ("A" if est_rating >= 1.10 else "B")
+            hs_str = hs_raw if (hs_raw.endswith("%") or not hs_raw) else f"{hs_raw}%"
+            by_name[key] = {
+                "player": name,
+                "team": team_code or "-",
+                "flag": flag or "🎮",
+                "agents": [agent] if agent else [],
+                "rnd": rnd,
+                "rating": est_rating,
+                "acs": round(acs, 1),
+                "kd": kd,
+                "kast": "-",
+                "adr": round(acs * 0.65, 1),
+                "kpr": round(k / rnd, 2),
+                "apr": round(a / rnd, 2),
+                "fkpr": round(fk / rnd, 2),
+                "fdpr": round(fd / rnd, 2),
+                "hs": hs_str or "-",
+                "cl_pct": "-",
+                "cl": "-",
+                "kmax": k,
+                "k": k,
+                "d": d,
+                "a": a,
+                "fk": fk,
+                "tier": tier,
+            }
+
+    for m in get_matches().get_all():
+        for mp in (m.get("maps") or []):
+            rnd = _safe_int(mp.get("score_a"), 0) + _safe_int(mp.get("score_b"), 0)
+            for row in (mp.get("players_a") or []):
+                _apply_row(row, m.get("team_a_code", ""), m.get("flag_a", "🎮"), rnd)
+            for row in (mp.get("players_b") or []):
+                _apply_row(row, m.get("team_b_code", ""), m.get("flag_b", "🎮"), rnd)
+
+    result = list(by_name.values())
+    result.sort(key=lambda x: (float(x.get("rating", 0)), float(x.get("acs", 0))), reverse=True)
+    return result
+
+
 @app.route("/stats")
 @login_required
 def stats():
@@ -837,9 +932,16 @@ def stats():
     map_choice = request.args.get("map", "All").strip()
     timespan = request.args.get("timespan", "Past 60 Days").strip()
 
-    players = list(STATS_PLAYERS_DATA)
+    players = _merge_match_player_stats(STATS_PLAYERS_DATA)
     applied = False
 
+    if region and region.lower() != "all":
+        rg = region.lower()
+        players = [
+            p for p in players
+            if rg in str(p.get("team", "")).lower() or rg in str(p.get("player", "")).lower()
+        ]
+        applied = True
     if min_rnds and min_rnds.isdigit():
         players = [p for p in players if p["rnd"] >= int(min_rnds)]
         applied = True

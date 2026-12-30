@@ -944,6 +944,108 @@ STATS_PLAYERS_DATA = [
         "rnd": 296, "rating": 1.17, "acs": 249.7, "kd": 1.18, "kast": "73%", "adr": 154.8,
         "kpr": 0.89, "apr": 0.16, "fkpr": 0.21, "fdpr": 0.12, "hs": "28%", "cl_pct": "16%",
         "cl": "5/32", "kmax": 36, "k": 264, "d": 223, "a": 48, "fk": 62, "tier": "B"
+    },
+    {
+        "player": "f0rsakeN", "team": "PRX", "flag": "🇮🇩", "agents": ["Yoru", "Harbor"],
+        "rnd": 513, "rating": 1.23, "acs": 244.5, "kd": 1.28, "kast": "76%", "adr": 156.2,
+        "kpr": 0.87, "apr": 0.34, "fkpr": 0.15, "fdpr": 0.10, "hs": "27%", "cl_pct": "17%",
+        "cl": "10/58", "kmax": 31, "k": 446, "d": 348, "a": 174, "fk": 77, "tier": "S"
+    },
+    {
+        "player": "ZmjjKK", "team": "EDG", "flag": "🇨🇳", "agents": ["Jett", "Raze"],
+        "rnd": 435, "rating": 1.22, "acs": 258.4, "kd": 1.25, "kast": "72%", "adr": 162.8,
+        "kpr": 0.90, "apr": 0.18, "fkpr": 0.22, "fdpr": 0.14, "hs": "24%", "cl_pct": "14%",
+        "cl": "7/49", "kmax": 34, "k": 392, "d": 314, "a": 78, "fk": 96, "tier": "S"
+    },
+    {
+        "player": "Alfajer", "team": "FNC", "flag": "🇹🇷", "agents": ["Killjoy", "Cypher"],
+        "rnd": 412, "rating": 1.22, "acs": 238.9, "kd": 1.31, "kast": "75%", "adr": 153.4,
+        "kpr": 0.84, "apr": 0.21, "fkpr": 0.12, "fdpr": 0.08, "hs": "31%", "cl_pct": "18%",
+        "cl": "8/44", "kmax": 30, "k": 346, "d": 264, "a": 87, "fk": 49, "tier": "S"
+    },
+    {
+        "player": "t3xture", "team": "GEN", "flag": "🇰🇷", "agents": ["Jett", "Raze"],
+        "rnd": 388, "rating": 1.20, "acs": 248.2, "kd": 1.23, "kast": "74%", "adr": 158.1,
+        "kpr": 0.86, "apr": 0.20, "fkpr": 0.19, "fdpr": 0.13, "hs": "25%", "cl_pct": "13%",
+        "cl": "6/45", "kmax": 32, "k": 334, "d": 272, "a": 78, "fk": 74, "tier": "A"
+    },
+    {
+        "player": "zekken", "team": "SEN", "flag": "🇺🇸", "agents": ["Raze", "Neon"],
+        "rnd": 456, "rating": 1.19, "acs": 252.6, "kd": 1.20, "kast": "75%", "adr": 160.5,
+        "kpr": 0.88, "apr": 0.24, "fkpr": 0.20, "fdpr": 0.14, "hs": "24%", "cl_pct": "11%",
+        "cl": "5/46", "kmax": 33, "k": 401, "d": 334, "a": 109, "fk": 91, "tier": "A"
+    },
+    {
+        "player": "nAts", "team": "TL", "flag": "🇷🇺", "agents": ["Cypher", "Viper"],
+        "rnd": 392, "rating": 1.18, "acs": 212.4, "kd": 1.26, "kast": "77%", "adr": 141.9,
+        "kpr": 0.76, "apr": 0.28, "fkpr": 0.08, "fdpr": 0.06, "hs": "30%", "cl_pct": "20%",
+        "cl": "11/55", "kmax": 27, "k": 298, "d": 237, "a": 110, "fk": 31, "tier": "A"
+    },
+    {
+        "player": "Meteor", "team": "T1", "flag": "🇰🇷", "agents": ["Cypher", "Iso"],
+        "rnd": 420, "rating": 1.18, "acs": 231.0, "kd": 1.22, "kast": "74%", "adr": 149.2,
+        "kpr": 0.82, "apr": 0.22, "fkpr": 0.13, "fdpr": 0.09, "hs": "28%", "cl_pct": "15%",
+        "cl": "6/40", "kmax": 29, "k": 344, "d": 282, "a": 92, "fk": 55, "tier": "A"
+    },
+    {
+        "player": "MaKo", "team": "DRX", "flag": "🇰🇷", "agents": ["Omen", "Brimstone"],
+        "rnd": 374, "rating": 1.16, "acs": 210.8, "kd": 1.21, "kast": "78%", "adr": 138.6,
+        "kpr": 0.75, "apr": 0.39, "fkpr": 0.06, "fdpr": 0.05, "hs": "26%", "cl_pct": "16%",
+        "cl": "8/49", "kmax": 25, "k": 281, "d": 232, "a": 146, "fk": 22, "tier": "A"
+    },
+    {
+        "player": "Derke", "team": "VIT", "flag": "🇫🇮", "agents": ["Jett", "Raze"],
+        "rnd": 360, "rating": 1.16, "acs": 243.3, "kd": 1.19, "kast": "72%", "adr": 155.0,
+        "kpr": 0.85, "apr": 0.19, "fkpr": 0.18, "fdpr": 0.12, "hs": "25%", "cl_pct": "12%",
+        "cl": "5/41", "kmax": 30, "k": 306, "d": 257, "a": 68, "fk": 65, "tier": "A"
+    },
+    {
+        "player": "d4v41", "team": "PRX", "flag": "🇲🇾", "agents": ["Skye", "Viper"],
+        "rnd": 513, "rating": 1.15, "acs": 209.4, "kd": 1.18, "kast": "78%", "adr": 137.5,
+        "kpr": 0.74, "apr": 0.41, "fkpr": 0.08, "fdpr": 0.06, "hs": "29%", "cl_pct": "14%",
+        "cl": "7/51", "kmax": 26, "k": 380, "d": 322, "a": 210, "fk": 41, "tier": "B"
+    },
+    {
+        "player": "Karon", "team": "GEN", "flag": "🇰🇷", "agents": ["Omen", "Astra"],
+        "rnd": 388, "rating": 1.15, "acs": 204.2, "kd": 1.19, "kast": "79%", "adr": 134.8,
+        "kpr": 0.73, "apr": 0.36, "fkpr": 0.07, "fdpr": 0.05, "hs": "31%", "cl_pct": "19%",
+        "cl": "9/48", "kmax": 24, "k": 283, "d": 238, "a": 140, "fk": 27, "tier": "B"
+    },
+    {
+        "player": "s0m", "team": "NRG", "flag": "🇺🇸", "agents": ["Omen", "Clove"],
+        "rnd": 446, "rating": 1.14, "acs": 215.6, "kd": 1.16, "kast": "76%", "adr": 141.0,
+        "kpr": 0.76, "apr": 0.35, "fkpr": 0.09, "fdpr": 0.08, "hs": "27%", "cl_pct": "13%",
+        "cl": "6/45", "kmax": 26, "k": 339, "d": 292, "a": 156, "fk": 40, "tier": "B"
+    },
+    {
+        "player": "BuZz", "team": "T1", "flag": "🇰🇷", "agents": ["Raze", "Jett"],
+        "rnd": 420, "rating": 1.14, "acs": 234.8, "kd": 1.15, "kast": "73%", "adr": 150.2,
+        "kpr": 0.82, "apr": 0.21, "fkpr": 0.17, "fdpr": 0.13, "hs": "24%", "cl_pct": "12%",
+        "cl": "5/42", "kmax": 29, "k": 344, "d": 299, "a": 88, "fk": 71, "tier": "B"
+    },
+    {
+        "player": "johnqt", "team": "SEN", "flag": "🇲🇦", "agents": ["Cypher", "Vyse"],
+        "rnd": 456, "rating": 1.12, "acs": 198.7, "kd": 1.14, "kast": "77%", "adr": 129.6,
+        "kpr": 0.70, "apr": 0.33, "fkpr": 0.06, "fdpr": 0.05, "hs": "28%", "cl_pct": "17%",
+        "cl": "9/52", "kmax": 23, "k": 319, "d": 280, "a": 150, "fk": 27, "tier": "B"
+    },
+    {
+        "player": "nobody", "team": "EDG", "flag": "🇨🇳", "agents": ["Sova", "Fade"],
+        "rnd": 435, "rating": 1.11, "acs": 196.3, "kd": 1.10, "kast": "76%", "adr": 131.4,
+        "kpr": 0.69, "apr": 0.42, "fkpr": 0.07, "fdpr": 0.06, "hs": "25%", "cl_pct": "15%",
+        "cl": "7/47", "kmax": 22, "k": 300, "d": 273, "a": 183, "fk": 30, "tier": "B"
+    },
+    {
+        "player": "Flashback", "team": "DRX", "flag": "🇰🇷", "agents": ["Vyse", "Neon"],
+        "rnd": 374, "rating": 1.10, "acs": 218.5, "kd": 1.12, "kast": "73%", "adr": 142.3,
+        "kpr": 0.77, "apr": 0.23, "fkpr": 0.11, "fdpr": 0.09, "hs": "29%", "cl_pct": "13%",
+        "cl": "5/38", "kmax": 27, "k": 288, "d": 257, "a": 86, "fk": 41, "tier": "B"
+    },
+    {
+        "player": "Keiko", "team": "TL", "flag": "🇬🇧", "agents": ["Jett", "Omen"],
+        "rnd": 392, "rating": 1.09, "acs": 221.6, "kd": 1.11, "kast": "72%", "adr": 143.7,
+        "kpr": 0.78, "apr": 0.25, "fkpr": 0.14, "fdpr": 0.11, "hs": "26%", "cl_pct": "11%",
+        "cl": "4/36", "kmax": 26, "k": 306, "d": 276, "a": 98, "fk": 55, "tier": "B"
     }
 ]
 

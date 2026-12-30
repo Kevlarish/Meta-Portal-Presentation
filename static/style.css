@@ -3290,6 +3290,19 @@ body {
   }
 }
 
+@media (max-width: 900px) {
+  .watch-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .watch-chat-column {
+    width: 100%;
+  }
+  .chat-container {
+    height: 420px;
+  }
+}
+
 /* Watch Live YouTube Embed */
 .watch-video-embed {
   position: relative;
