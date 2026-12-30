@@ -19,7 +19,16 @@
     {% set banner_img = article.get('thumbnail') or article.get('inline_image') or ('assets/home_banner.jpg' if article.slug == 'carlotta-sign-with-fnatic' else '') %}
     {% if banner_img %}
     <div class="news-article-banner">
-      <img src="{{ url_for('static', filename=banner_img) }}" onerror="this.parentElement.style.display='none'">
+      <img src="{{ banner_img if banner_img.startswith('http') else url_for('static', filename=banner_img) }}" onerror="this.parentElement.style.display='none'">
+    </div>
+    {% endif %}
+
+    {% if article.get('stream_url') %}
+    <div style="margin: 14px 0;">
+      <a href="{{ article.stream_url }}" target="_blank" rel="noopener noreferrer"
+         style="display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;background:#ef4444;color:#fff;font-weight:700;font-size:13px;text-decoration:none;">
+        ▶ Tonton Stream / Replay di YouTube
+      </a>
     </div>
     {% endif %}
 

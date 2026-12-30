@@ -68,7 +68,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=PROD,
-    MAX_CONTENT_LENGTH=128 * 1024,
+    MAX_CONTENT_LENGTH=5 * 1024 * 1024,
 )
 if os.environ.get("TRUSTED_PROXY") == "1":
     from werkzeug.middleware.proxy_fix import ProxyFix
@@ -603,7 +603,7 @@ def security_headers(resp):
     resp.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; "
+        "font-src https://fonts.gstatic.com; img-src 'self' data: https://img.youtube.com https://i.ytimg.com; connect-src 'self'; "
         "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; "
         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
     if PROD:
@@ -1857,18 +1857,55 @@ def admin_news_list():
     )
 
 
+NEWS_UPLOAD_DIR = BASE / "static" / "uploads" / "news"
+ALLOWED_IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def _save_news_upload(file_storage) -> str:
+    if not file_storage or not getattr(file_storage, "filename", ""):
+        return ""
+    ext = Path(file_storage.filename).suffix.lower()
+    if ext not in ALLOWED_IMG_EXTS:
+        return ""
+    NEWS_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    fname = f"{secrets.token_hex(8)}{ext}"
+    file_storage.save(NEWS_UPLOAD_DIR / fname)
+    return f"uploads/news/{fname}"
+
+
+def _youtube_thumbnail_url(url: str) -> str:
+    if not url:
+        return ""
+    m = re.search(r"(?:youtube\.com/(?:watch\?v=|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,20})", url)
+    return f"https://img.youtube.com/vi/{m.group(1)}/hqdefault.jpg" if m else ""
+
+
+def _resolve_news_image(choice: str, upload_field: str, valid_paths: set[str], stream_url: str = "", use_yt_thumb: bool = False) -> str:
+    uploaded = _save_news_upload(request.files.get(upload_field))
+    if uploaded:
+        return uploaded
+    if use_yt_thumb and stream_url:
+        yt_thumb = _youtube_thumbnail_url(stream_url)
+        if yt_thumb:
+            return yt_thumb
+    val = (choice or "").strip()
+    if val in valid_paths or val.startswith("https://img.youtube.com/vi/") or val.startswith("https://i.ytimg.com/vi/"):
+        return val
+    if val.startswith("uploads/news/") and (BASE / "static" / val).is_file():
+        return val
+    return ""
+
+
 @app.route("/admin/news/new", methods=["GET", "POST"])
 @admin_required
 def admin_news_new():
     images = list_news_images()
     valid_paths = {img["path"] for img in images}
     if request.method == "POST":
-        thumb = request.form.get("thumbnail", "").strip()
-        inline_img = request.form.get("inline_image", "").strip()
-        if thumb and thumb not in valid_paths:
-            thumb = ""
-        if inline_img and inline_img not in valid_paths:
-            inline_img = ""
+        stream_url = request.form.get("stream_url", "").strip()
+        use_yt_thumb = request.form.get("use_yt_thumb") == "1"
+        thumb = _resolve_news_image(request.form.get("thumbnail", ""), "thumbnail_file", valid_paths, stream_url, use_yt_thumb)
+        inline_img = _resolve_news_image(request.form.get("inline_image", ""), "inline_image_file", valid_paths)
         ok, msg, _ = get_news().create(
             title=request.form.get("title", ""),
             body_text=request.form.get("body", ""),
@@ -1878,6 +1915,7 @@ def admin_news_new():
             featured=request.form.get("featured") == "on",
             thumbnail=thumb,
             inline_image=inline_img,
+            stream_url=stream_url,
         )
         flash(msg, "ok" if ok else "error")
         if ok:
@@ -1890,6 +1928,7 @@ def admin_news_new():
             "featured": request.form.get("featured") == "on",
             "thumbnail": thumb,
             "inline_image": inline_img,
+            "stream_url": stream_url,
         }
         return render_template(
             "admin/news_form.html",
@@ -1903,7 +1942,7 @@ def admin_news_new():
         "admin/news_form.html",
         active_nav="news",
         mode="new",
-        article={"badge": "News", "featured": False, "content": []},
+        article={"badge": "News", "featured": False, "content": [], "stream_url": ""},
         badges=NEWS_BADGES,
         images=images,
     )
@@ -1920,12 +1959,10 @@ def admin_news_edit(nid):
     images = list_news_images()
     valid_paths = {img["path"] for img in images}
     if request.method == "POST":
-        thumb = request.form.get("thumbnail", "").strip()
-        inline_img = request.form.get("inline_image", "").strip()
-        if thumb and thumb not in valid_paths:
-            thumb = ""
-        if inline_img and inline_img not in valid_paths:
-            inline_img = ""
+        stream_url = request.form.get("stream_url", "").strip()
+        use_yt_thumb = request.form.get("use_yt_thumb") == "1"
+        thumb = _resolve_news_image(request.form.get("thumbnail", ""), "thumbnail_file", valid_paths, stream_url, use_yt_thumb)
+        inline_img = _resolve_news_image(request.form.get("inline_image", ""), "inline_image_file", valid_paths)
         ok, msg = nstore.update(
             nid=nid,
             title=request.form.get("title", ""),
@@ -1935,6 +1972,7 @@ def admin_news_edit(nid):
             featured=request.form.get("featured") == "on",
             thumbnail=thumb,
             inline_image=inline_img,
+            stream_url=stream_url,
         )
         flash(msg, "ok" if ok else "error")
         if ok:
@@ -1947,6 +1985,7 @@ def admin_news_edit(nid):
             "featured": request.form.get("featured") == "on",
             "thumbnail": thumb,
             "inline_image": inline_img,
+            "stream_url": stream_url,
         })
     return render_template(
         "admin/news_form.html",

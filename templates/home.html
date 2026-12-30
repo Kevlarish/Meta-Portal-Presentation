@@ -12,9 +12,10 @@
 
     <!-- Hero Banner -->
     {% if featured_article %}
+    {% set feat_img = featured_article.thumbnail or 'assets/home_banner.jpg' %}
     <div class="hero-banner hero-banner--fallback" onclick="window.location.href='/news/{{ featured_article.slug }}'" style="cursor: pointer;">
       <span class="hero-badge">{{ featured_article.badge or 'Featured' }}</span>
-      <img src="{{ url_for('static', filename=featured_article.thumbnail or 'assets/home_banner.jpg') }}"
+      <img src="{{ feat_img if feat_img.startswith('http') else url_for('static', filename=feat_img) }}"
            onerror="this.style.display='none'">
       <span class="hero-banner__caption">{{ featured_article.title }}</span>
     </div>

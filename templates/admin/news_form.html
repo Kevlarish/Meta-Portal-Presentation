@@ -12,8 +12,9 @@
 </div>
 
 <div class="adm-card adm-card--form">
-  <form method="post">
+  <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="use_yt_thumb" id="useYtThumb" value="0">
 
     <div class="adm-grid-2">
       <div class="adm-field">
@@ -51,37 +52,67 @@
       <textarea id="nBody" name="body" class="adm-textarea" required placeholder="Tulis isi artikel di sini...">{{ (article.content or []) | join('\n\n') }}</textarea>
     </div>
 
+    <hr class="adm-divider">
+    <div class="adm-field">
+      <label for="nStreamUrl">Link Stream / Replay YouTube <span class="adm-hint">(opsional — bisa sekaligus menyesuaikan thumbnail ke thumbnail asli YouTube)</span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input id="nStreamUrl" name="stream_url" type="url" class="adm-input" style="flex:1;min-width:220px;"
+               value="{{ article.stream_url or '' }}" placeholder="https://www.youtube.com/watch?v=... atau https://www.youtube.com/live/...">
+        <button type="button" class="adm-btn adm-btn--blue" onclick="applyYouTubeThumbnail()">
+          ▶ Gunakan Thumbnail YouTube
+        </button>
+      </div>
+    </div>
+
     <div class="adm-grid-2" style="margin-top:16px;">
       <div class="adm-field">
-        <label for="nThumb">Thumbnail Berita <span class="adm-hint">(wajib jika Featured)</span></label>
-        <select id="nThumb" name="thumbnail" class="adm-select" onchange="updatePreview('thumbPreview', this.value)">
+        <label for="nThumb">Thumbnail Berita <span class="adm-hint">(wajib jika Featured — drag &amp; drop atau pilih)</span></label>
+        <select id="nThumb" name="thumbnail" class="adm-select" onchange="onDropdownChange('thumbPreview', this.value, true)">
           <option value="">-- Tanpa Thumbnail --</option>
           {% for img in images %}
           <option value="{{ img.path }}" {% if article.thumbnail == img.path %}selected{% endif %}>{{ img.label }} ({{ img.path }})</option>
           {% endfor %}
+          {% if article.thumbnail and (article.thumbnail.startswith('http') or article.thumbnail.startswith('uploads/')) %}
+          <option value="{{ article.thumbnail }}" selected>{{ article.thumbnail }}</option>
+          {% endif %}
         </select>
-        <div class="adm-img-preview" id="thumbPreview">
+        <input type="file" id="thumbFileInput" name="thumbnail_file" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handleFilePreview(this, 'thumbPreview', true)">
+        <div class="adm-img-preview" id="thumbPreview" style="cursor:pointer;"
+             onclick="document.getElementById('thumbFileInput').click()"
+             ondragover="handleDragOver(event, this)"
+             ondragleave="handleDragLeave(event, this)"
+             ondrop="handleDrop(event, this, 'thumbFileInput', 'thumbPreview', true)">
           {% if article.thumbnail %}
-          <img src="{{ url_for('static', filename=article.thumbnail) }}" alt="Thumbnail preview">
+            {% set tsrc = article.thumbnail if article.thumbnail.startswith('http') else url_for('static', filename=article.thumbnail) %}
+            <img src="{{ tsrc }}" alt="Thumbnail preview">
           {% else %}
-          <span>Tidak ada thumbnail dipilih</span>
+            <span>☁ Drag &amp; drop gambar di sini atau klik untuk upload (JPG/PNG/WEBP)</span>
           {% endif %}
         </div>
       </div>
 
       <div class="adm-field">
-        <label for="nInline">Foto dalam Berita <span class="adm-hint">(opsional)</span></label>
-        <select id="nInline" name="inline_image" class="adm-select" onchange="updatePreview('inlinePreview', this.value)">
+        <label for="nInline">Foto dalam Berita <span class="adm-hint">(opsional — drag &amp; drop atau pilih)</span></label>
+        <select id="nInline" name="inline_image" class="adm-select" onchange="onDropdownChange('inlinePreview', this.value, false)">
           <option value="">-- Tanpa Foto Tambahan --</option>
           {% for img in images %}
           <option value="{{ img.path }}" {% if article.inline_image == img.path %}selected{% endif %}>{{ img.label }} ({{ img.path }})</option>
           {% endfor %}
+          {% if article.inline_image and (article.inline_image.startswith('http') or article.inline_image.startswith('uploads/')) %}
+          <option value="{{ article.inline_image }}" selected>{{ article.inline_image }}</option>
+          {% endif %}
         </select>
-        <div class="adm-img-preview" id="inlinePreview">
+        <input type="file" id="inlineFileInput" name="inline_image_file" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handleFilePreview(this, 'inlinePreview', false)">
+        <div class="adm-img-preview" id="inlinePreview" style="cursor:pointer;"
+             onclick="document.getElementById('inlineFileInput').click()"
+             ondragover="handleDragOver(event, this)"
+             ondragleave="handleDragLeave(event, this)"
+             ondrop="handleDrop(event, this, 'inlineFileInput', 'inlinePreview', false)">
           {% if article.inline_image %}
-          <img src="{{ url_for('static', filename=article.inline_image) }}" alt="Inline image preview">
+            {% set isrc = article.inline_image if article.inline_image.startswith('http') else url_for('static', filename=article.inline_image) %}
+            <img src="{{ isrc }}" alt="Inline image preview">
           {% else %}
-          <span>Tidak ada foto tambahan dipilih</span>
+            <span>☁ Drag &amp; drop gambar di sini atau klik untuk upload (JPG/PNG/WEBP)</span>
           {% endif %}
         </div>
       </div>
@@ -98,18 +129,93 @@
 {% block scripts %}
 <script>
 const STATIC_BASE = {{ url_for('static', filename='') | tojson }};
-function updatePreview(containerId, relPath) {
+
+function setPreviewImg(containerId, src) {
   const el = document.getElementById(containerId);
   if (!el) return;
-  if (!relPath) {
-    el.innerHTML = '<span>Tidak ada gambar dipilih</span>';
+  if (!src) {
+    el.innerHTML = '<span>☁ Drag &amp; drop gambar di sini atau klik untuk upload (JPG/PNG/WEBP)</span>';
     return;
   }
   const img = document.createElement('img');
-  img.src = STATIC_BASE + relPath;
+  img.src = src;
   img.alt = 'Preview';
   el.innerHTML = '';
   el.appendChild(img);
+}
+
+function onDropdownChange(containerId, relPath, isThumb) {
+  if (isThumb) document.getElementById('useYtThumb').value = '0';
+  if (!relPath) {
+    setPreviewImg(containerId, '');
+    return;
+  }
+  setPreviewImg(containerId, relPath.startsWith('http') ? relPath : (STATIC_BASE + relPath));
+}
+
+function handleFilePreview(input, containerId, isThumb) {
+  if (!input.files || !input.files[0]) return;
+  if (isThumb) document.getElementById('useYtThumb').value = '0';
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    setPreviewImg(containerId, e.target.result);
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function handleDragOver(e, box) {
+  e.preventDefault();
+  e.stopPropagation();
+  box.style.borderColor = '#22c55e';
+  box.style.background = 'rgba(34, 197, 94, 0.08)';
+}
+
+function handleDragLeave(e, box) {
+  e.preventDefault();
+  e.stopPropagation();
+  box.style.borderColor = '#64748b';
+  box.style.background = '#141c2b';
+}
+
+function handleDrop(e, box, inputId, containerId, isThumb) {
+  e.preventDefault();
+  e.stopPropagation();
+  box.style.borderColor = '#64748b';
+  box.style.background = '#141c2b';
+  const dt = e.dataTransfer;
+  if (!dt || !dt.files || !dt.files[0]) return;
+  const input = document.getElementById(inputId);
+  if (input) {
+    input.files = dt.files;
+    handleFilePreview(input, containerId, isThumb);
+  }
+}
+
+function extractYouTubeId(url) {
+  const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/);
+  return m ? m[1] : '';
+}
+
+function applyYouTubeThumbnail() {
+  const url = document.getElementById('nStreamUrl').value.trim();
+  const vid = extractYouTubeId(url);
+  if (!vid) {
+    alert('Masukkan link YouTube yang valid terlebih dahulu (watch?v=, live/, atau youtu.be/).');
+    return;
+  }
+  const thumbUrl = 'https://img.youtube.com/vi/' + vid + '/hqdefault.jpg';
+  document.getElementById('useYtThumb').value = '1';
+  document.getElementById('thumbFileInput').value = '';
+  const sel = document.getElementById('nThumb');
+  let opt = Array.from(sel.options).find(o => o.value === thumbUrl);
+  if (!opt) {
+    opt = document.createElement('option');
+    opt.value = thumbUrl;
+    opt.textContent = 'YouTube Thumbnail (' + vid + ')';
+    sel.appendChild(opt);
+  }
+  sel.value = thumbUrl;
+  setPreviewImg('thumbPreview', thumbUrl);
 }
 </script>
 {% endblock %}

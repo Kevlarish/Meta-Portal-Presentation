@@ -1045,6 +1045,7 @@ class NewsStore(_JsonStore):
         featured: bool = False,
         thumbnail: str = "",
         inline_image: str = "",
+        stream_url: str = "",
     ) -> tuple[bool, str, dict | None]:
         title = (title or "").strip()[:160]
         paragraphs = self._parse_paragraphs(body_text)
@@ -1076,8 +1077,9 @@ class NewsStore(_JsonStore):
                 "summary": (summary or paragraphs[0][:180]).strip()[:260],
                 "content": paragraphs,
                 "featured": bool(featured),
-                "thumbnail": (thumbnail or "").strip()[:200],
-                "inline_image": (inline_image or "").strip()[:200],
+                "thumbnail": (thumbnail or "").strip()[:300],
+                "inline_image": (inline_image or "").strip()[:300],
+                "stream_url": _safe_url(stream_url),
             }
             items[nid] = rec
             ok, msg = self._commit("Berita berhasil dipublikasikan.")
@@ -1093,6 +1095,7 @@ class NewsStore(_JsonStore):
         featured: bool = False,
         thumbnail: str = "",
         inline_image: str = "",
+        stream_url: str = "",
     ) -> tuple[bool, str]:
         title = (title or "").strip()[:160]
         paragraphs = self._parse_paragraphs(body_text)
@@ -1116,8 +1119,9 @@ class NewsStore(_JsonStore):
                 "summary": (summary or paragraphs[0][:180]).strip()[:260],
                 "content": paragraphs,
                 "featured": bool(featured),
-                "thumbnail": (thumbnail or "").strip()[:200],
-                "inline_image": (inline_image or "").strip()[:200],
+                "thumbnail": (thumbnail or "").strip()[:300],
+                "inline_image": (inline_image or "").strip()[:300],
+                "stream_url": _safe_url(stream_url),
             })
             return self._commit("Berita berhasil diperbarui.")
 
