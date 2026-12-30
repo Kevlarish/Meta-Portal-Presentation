@@ -1,0 +1,110 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ 'Edit Jadwal' if mode == 'edit' else 'Input Jadwal' }}{% endblock %}
+{% block content %}
+<div class="adm-header">
+  <div>
+    <div class="adm-breadcrumb">
+      <a href="{{ url_for('admin_dashboard') }}">Admin / Dashboard</a> /
+      <a href="{{ url_for('admin_tournament_detail', tid=tourney.id) }}">{{ tourney.name }}</a> /
+      {{ 'Edit Jadwal' if mode == 'edit' else 'Jadwal Baru' }}
+    </div>
+    <h1 class="adm-title">{{ 'Edit Jadwal Pertandingan' if mode == 'edit' else 'Input Jadwal Pertandingan' }}</h1>
+  </div>
+</div>
+
+<div class="adm-card adm-card--form">
+  <h2 class="adm-card-title" style="margin-bottom:4px;">{{ 'Ubah Detail Match' if mode == 'edit' else 'Buat Jadwal Baru' }}</h2>
+  <p class="adm-card-sub" style="margin-bottom:18px;color:#cbd5e1;">
+    Silakan pilih dua tim berbeda dan tentukan jadwalnya. Skor awal otomatis 0 - 0.
+  </p>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="adm-vs-grid">
+      <div class="adm-field">
+        <label for="teamA">Tim A *</label>
+        <select id="teamA" name="team_a_code" class="adm-select" required>
+          <option value="">-- Pilih Tim A --</option>
+          {% for code, name in teams %}
+          <option value="{{ code }}" {% if match.team_a_code == code %}selected{% endif %}>{{ name }} ({{ code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="adm-vs-label">VS</div>
+      <div class="adm-field">
+        <label for="teamB">Tim B *</label>
+        <select id="teamB" name="team_b_code" class="adm-select" required>
+          <option value="">-- Pilih Tim B --</option>
+          {% for code, name in teams %}
+          <option value="{{ code }}" {% if match.team_b_code == code %}selected{% endif %}>{{ name }} ({{ code }})</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="adm-grid-3" style="margin-top:16px;">
+      <div class="adm-field">
+        <label for="mFormat">Format Pertandingan</label>
+        <select id="mFormat" name="format" class="adm-select">
+          {% for fmt in ['BO1', 'BO3', 'BO5'] %}
+          <option value="{{ fmt }}" {% if (match.format or 'BO3') == fmt %}selected{% endif %}>{{ fmt }} Series</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="adm-field">
+        <label for="mSched">Tanggal &amp; Jam</label>
+        <input id="mSched" name="scheduled_at" type="text" class="adm-input" maxlength="60"
+               value="{{ match.scheduled_at or match.time or '' }}" placeholder="Contoh: 12 Mar 2026, 13:00">
+      </div>
+      <div class="adm-field">
+        <label for="mStatus">Status Match</label>
+        <select id="mStatus" name="status" class="adm-select">
+          {% for st, label in [('upcoming', 'Upcoming'), ('live', 'Live'), ('done', 'Completed')] %}
+          <option value="{{ st }}" {% if (match.status or 'upcoming') == st %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="adm-field" style="margin-top:14px;">
+      <label for="mStage">Stage / Babak</label>
+      <input id="mStage" name="stage" type="text" class="adm-input" maxlength="80"
+             value="{{ match.tournament_stage or '' }}" placeholder="Contoh: Playoffs - Upper Round 1">
+    </div>
+
+    <hr class="adm-divider">
+    <h3 style="margin:0 0 4px;font-size:15px;">Link Siaran &amp; Replay <span class="adm-hint">(opsional — https://)</span></h3>
+    <p class="adm-hint" style="margin:0 0 12px;">Link ini digunakan oleh tombol YouTube / Twitch / TikTok di halaman Watch viewer agar tidak redirect ke channel acak.</p>
+
+    {% set sl = match.stream_links or {} %}
+    <div class="adm-grid-2">
+      <div class="adm-field">
+        <label for="sYt">▶ YouTube Stream / Replay URL</label>
+        <input id="sYt" name="stream_youtube" type="url" class="adm-input"
+               value="{{ sl.get('youtube', '') }}" placeholder="https://www.youtube.com/watch?v=...">
+      </div>
+      <div class="adm-field">
+        <label for="sTw">⚲ Twitch Stream / VOD URL</label>
+        <input id="sTw" name="stream_twitch" type="url" class="adm-input"
+               value="{{ sl.get('twitch', '') }}" placeholder="https://www.twitch.tv/videos/...">
+      </div>
+      <div class="adm-field">
+        <label for="sTt">♪ TikTok Live URL</label>
+        <input id="sTt" name="stream_tiktok" type="url" class="adm-input"
+               value="{{ sl.get('tiktok', '') }}" placeholder="https://www.tiktok.com/@.../live">
+      </div>
+      <div class="adm-field">
+        <label for="sVod">🎬 VOD Replay Utama URL</label>
+        <input id="sVod" name="stream_vod" type="url" class="adm-input"
+               value="{{ sl.get('vod', '') }}" placeholder="https://www.youtube.com/watch?v=...">
+      </div>
+    </div>
+
+    <div class="adm-form-actions">
+      <a href="{{ url_for('admin_tournament_detail', tid=tourney.id) }}" class="adm-btn adm-btn--ghost">Kembali</a>
+      <button type="submit" class="adm-btn adm-btn--green">{{ 'Simpan Perubahan' if mode == 'edit' else 'Simpan Jadwal' }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

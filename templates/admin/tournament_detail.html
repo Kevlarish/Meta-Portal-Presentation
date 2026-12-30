@@ -1,0 +1,85 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ tourney.name }}{% endblock %}
+{% block content %}
+<div class="adm-header">
+  <div>
+    <div class="adm-breadcrumb">
+      <a href="{{ url_for('admin_dashboard') }}">Admin / Dashboard</a> / {{ tourney.name }}
+    </div>
+    <h1 class="adm-title">{{ tourney.name }}</h1>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="{{ url_for('admin_tournament_edit', tid=tourney.id) }}" class="adm-btn adm-btn--slate">Edit Turnamen</a>
+    <a href="{{ url_for('admin_match_new', tid=tourney.id) }}" class="adm-btn adm-btn--green">+ Input Jadwal</a>
+  </div>
+</div>
+
+<div class="adm-filter-row">
+  {% for key, label in [('all', 'Semua'), ('upcoming', 'Upcoming'), ('live', 'Live'), ('done', 'Selesai')] %}
+  <a href="{{ url_for('admin_tournament_detail', tid=tourney.id, status=key) }}"
+     class="adm-pill{% if status_filter == key %} active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="adm-card">
+  <div class="adm-card-head">
+    <div>
+      <h2 class="adm-card-title">Daftar Pertandingan</h2>
+      <p class="adm-card-sub">Pilih match untuk mengedit jadwal/link stream atau menginput hasil &amp; statistik pemain.</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="adm-btn adm-btn--ghost adm-btn--sm">← Kembali ke Dashboard</a>
+  </div>
+
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Jadwal</th>
+          <th>Tim Bertanding</th>
+          <th>Skor</th>
+          <th>Format</th>
+          <th>Status</th>
+          <th>Stream / VOD</th>
+          <th class="adm-text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in matches %}
+        {% set sl = m.stream_links or {} %}
+        <tr>
+          <td style="font-size:12.5px;color:#cbd5e1;">{{ m.scheduled_at or m.time }}<div style="font-size:11px;color:#94a3b8;">{{ m.tournament_stage }}</div></td>
+          <td><strong>{{ m.team_a }}</strong> <span style="color:#94a3b8;">vs</span> <strong>{{ m.team_b }}</strong></td>
+          <td style="font-weight:700;">{{ m.score_a }} : {{ m.score_b }}</td>
+          <td style="color:#34d399;font-weight:600;">{{ m.format or 'BO3' }}</td>
+          <td><span class="adm-badge adm-badge--{{ m.status }}">{{ m.status }}</span></td>
+          <td style="font-size:12px;">
+            {% set tags = [] %}
+            {% if sl.get('youtube') %}{% set _ = tags.append('YT') %}{% endif %}
+            {% if sl.get('twitch') %}{% set _ = tags.append('TW') %}{% endif %}
+            {% if sl.get('tiktok') %}{% set _ = tags.append('TT') %}{% endif %}
+            {% if sl.get('vod') %}{% set _ = tags.append('VOD') %}{% endif %}
+            {% if tags %}
+              <span style="color:#86efac;font-weight:700;">✔ {{ tags | join(' • ') }}</span>
+            {% else %}
+              <span style="color:#94a3b8;">— belum ada</span>
+            {% endif %}
+          </td>
+          <td class="adm-text-right">
+            <div class="adm-actions">
+              <a href="{{ url_for('admin_match_edit', mid=m.id) }}" class="adm-btn adm-btn--slate adm-btn--sm">Edit</a>
+              <a href="{{ url_for('admin_match_result', mid=m.id) }}" class="adm-btn adm-btn--blue adm-btn--sm">Input Hasil →</a>
+              <form method="post" action="{{ url_for('admin_match_delete', mid=m.id) }}" onsubmit="return confirm('Hapus match {{ m.team_a }} vs {{ m.team_b }}?');" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="adm-btn adm-btn--red adm-btn--sm" title="Hapus">✕</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="adm-empty">Belum ada pertandingan pada filter ini.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

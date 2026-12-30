@@ -1,0 +1,54 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ 'Edit Turnamen' if mode == 'edit' else 'Tambah Turnamen' }}{% endblock %}
+{% block content %}
+<div class="adm-header">
+  <div>
+    <div class="adm-breadcrumb"><a href="{{ url_for('admin_dashboard') }}">Admin / Dashboard</a> / {{ 'Edit Turnamen' if mode == 'edit' else 'Tambah Turnamen' }}</div>
+    <h1 class="adm-title">{{ 'Edit Turnamen' if mode == 'edit' else 'Tambah Turnamen Baru' }}</h1>
+  </div>
+</div>
+
+<div class="adm-card adm-card--form">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="adm-grid-2">
+      <div class="adm-field">
+        <label for="tName">Nama Turnamen *</label>
+        <input id="tName" name="name" type="text" class="adm-input" required maxlength="120"
+               value="{{ tourney.name or '' }}" placeholder="Contoh: VCT Masters Bangkok 2026">
+      </div>
+      <div class="adm-field">
+        <label for="tOrg">Penyelenggara</label>
+        <input id="tOrg" name="organizer" type="text" class="adm-input" maxlength="80"
+               value="{{ tourney.organizer or 'Riot Games' }}" placeholder="Riot Games">
+      </div>
+    </div>
+
+    <div class="adm-grid-3" style="margin-top:16px;">
+      <div class="adm-field">
+        <label for="tStatus">Status</label>
+        <select id="tStatus" name="status" class="adm-select">
+          {% for st, label in [('upcoming', 'Upcoming'), ('live', 'Live'), ('done', 'Selesai')] %}
+          <option value="{{ st }}" {% if (tourney.status or 'upcoming') == st %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="adm-field">
+        <label for="tDate">Rentang Tanggal</label>
+        <input id="tDate" name="date_range" type="text" class="adm-input" maxlength="60"
+               value="{{ tourney.date_range or '' }}" placeholder="Contoh: 1 Feb - 20 Feb">
+      </div>
+      <div class="adm-field">
+        <label for="tAccent">Warna Aksen</label>
+        <input id="tAccent" name="accent" type="color" class="adm-input" style="height:42px;padding:4px;"
+               value="{{ tourney.accent or '#17b890' }}">
+      </div>
+    </div>
+
+    <div class="adm-form-actions">
+      <a href="{{ url_for('admin_dashboard') }}" class="adm-btn adm-btn--ghost">Kembali</a>
+      <button type="submit" class="adm-btn adm-btn--green">{{ 'Simpan Perubahan' if mode == 'edit' else 'Simpan Turnamen' }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

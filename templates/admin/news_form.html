@@ -1,0 +1,115 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ 'Edit Berita' if mode == 'edit' else 'Input Berita' }}{% endblock %}
+{% block content %}
+<div class="adm-header">
+  <div>
+    <div class="adm-breadcrumb">
+      <a href="{{ url_for('admin_news_list') }}">Admin / Manage News</a> /
+      {{ 'Edit Berita' if mode == 'edit' else 'Tambah Berita' }}
+    </div>
+    <h1 class="adm-title">{{ 'Edit Berita' if mode == 'edit' else 'Input Berita' }}</h1>
+  </div>
+</div>
+
+<div class="adm-card adm-card--form">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="adm-grid-2">
+      <div class="adm-field">
+        <label for="nTitle">Judul Berita *</label>
+        <input id="nTitle" name="title" type="text" class="adm-input" required maxlength="160"
+               value="{{ article.title or '' }}" placeholder="Masukkan judul berita...">
+      </div>
+      <div class="adm-field">
+        <label>Featured Banner Home</label>
+        <label class="adm-toggle">
+          <input type="checkbox" name="featured" id="nFeatured" {% if article.featured %}checked{% endif %}>
+          <span>Tampilkan sebagai berita utama (Hero Banner)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="adm-grid-2" style="margin-top:14px;">
+      <div class="adm-field">
+        <label for="nBadge">Kategori / Badge</label>
+        <select id="nBadge" name="badge" class="adm-select">
+          {% for b in badges %}
+          <option value="{{ b }}" {% if (article.badge or 'News') == b %}selected{% endif %}>{{ b }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="adm-field">
+        <label for="nSummary">Ringkasan Singkat</label>
+        <input id="nSummary" name="summary" type="text" class="adm-input" maxlength="260"
+               value="{{ article.summary or '' }}" placeholder="Opsional — otomatis diambil dari paragraf pertama">
+      </div>
+    </div>
+
+    <div class="adm-field" style="margin-top:14px;">
+      <label for="nBody">Isi Berita * <span class="adm-hint">(pisahkan paragraf dengan Enter)</span></label>
+      <textarea id="nBody" name="body" class="adm-textarea" required placeholder="Tulis isi artikel di sini...">{{ (article.content or []) | join('\n\n') }}</textarea>
+    </div>
+
+    <div class="adm-grid-2" style="margin-top:16px;">
+      <div class="adm-field">
+        <label for="nThumb">Thumbnail Berita <span class="adm-hint">(wajib jika Featured)</span></label>
+        <select id="nThumb" name="thumbnail" class="adm-select" onchange="updatePreview('thumbPreview', this.value)">
+          <option value="">-- Tanpa Thumbnail --</option>
+          {% for img in images %}
+          <option value="{{ img.path }}" {% if article.thumbnail == img.path %}selected{% endif %}>{{ img.label }} ({{ img.path }})</option>
+          {% endfor %}
+        </select>
+        <div class="adm-img-preview" id="thumbPreview">
+          {% if article.thumbnail %}
+          <img src="{{ url_for('static', filename=article.thumbnail) }}" alt="Thumbnail preview">
+          {% else %}
+          <span>Tidak ada thumbnail dipilih</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="adm-field">
+        <label for="nInline">Foto dalam Berita <span class="adm-hint">(opsional)</span></label>
+        <select id="nInline" name="inline_image" class="adm-select" onchange="updatePreview('inlinePreview', this.value)">
+          <option value="">-- Tanpa Foto Tambahan --</option>
+          {% for img in images %}
+          <option value="{{ img.path }}" {% if article.inline_image == img.path %}selected{% endif %}>{{ img.label }} ({{ img.path }})</option>
+          {% endfor %}
+        </select>
+        <div class="adm-img-preview" id="inlinePreview">
+          {% if article.inline_image %}
+          <img src="{{ url_for('static', filename=article.inline_image) }}" alt="Inline image preview">
+          {% else %}
+          <span>Tidak ada foto tambahan dipilih</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="adm-form-actions">
+      <a href="{{ url_for('admin_news_list') }}" class="adm-btn adm-btn--ghost">Kembali</a>
+      <button type="submit" class="adm-btn adm-btn--green">Simpan Berita</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const STATIC_BASE = {{ url_for('static', filename='') | tojson }};
+function updatePreview(containerId, relPath) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (!relPath) {
+    el.innerHTML = '<span>Tidak ada gambar dipilih</span>';
+    return;
+  }
+  const img = document.createElement('img');
+  img.src = STATIC_BASE + relPath;
+  img.alt = 'Preview';
+  el.innerHTML = '';
+  el.appendChild(img);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Admin Panel{% endblock %} — META.PORTAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+<div class="adm-shell">
+  <!-- Mobile top bar -->
+  <div class="adm-topbar">
+    <div class="adm-brand" style="font-size:18px;margin:0;">META.<span>PANEL</span></div>
+    <button type="button" class="adm-menu-btn" id="admMenuBtn" aria-label="Buka Menu">☰</button>
+  </div>
+  <div class="adm-drawer-backdrop" id="admBackdrop"></div>
+
+  <!-- Sidebar -->
+  <aside class="adm-sidebar" id="admSidebar">
+    <div class="adm-brand">META.<span>PORTAL</span><br>PANEL</div>
+    <div class="adm-brand-sub">Admin Area</div>
+
+    <nav class="adm-nav">
+      <a href="{{ url_for('admin_dashboard') }}" class="adm-nav-link{% if active_nav == 'dashboard' %} active{% endif %}">
+        <span>📊</span><span>Dashboard Overview</span>
+      </a>
+      <a href="{{ url_for('admin_news_list') }}" class="adm-nav-link{% if active_nav == 'news' %} active{% endif %}">
+        <span>📰</span><span>Manage News</span>
+      </a>
+      <a href="{{ url_for('home') }}" class="adm-nav-link adm-nav-link--site">
+        <span>↗</span><span>Lihat Situs</span>
+      </a>
+    </nav>
+
+    <div class="adm-user-box">
+      <div class="adm-user-row">
+        <div class="adm-avatar">{{ (user or 'A')[:1].upper() }}</div>
+        <div>
+          <div class="adm-user-name">{{ user }}</div>
+          <div class="adm-user-role">Super Admin</div>
+        </div>
+      </div>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="adm-logout-btn">Log Out</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="adm-main">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% if msgs %}
+    <div class="adm-flash-list">
+      {% for cat, m in msgs %}
+      <div class="adm-flash {{ cat }}">{{ m }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+(function() {
+  var btn = document.getElementById('admMenuBtn');
+  var side = document.getElementById('admSidebar');
+  var back = document.getElementById('admBackdrop');
+  if (!btn || !side || !back) return;
+  function close() { side.classList.remove('open'); back.classList.remove('open'); }
+  btn.addEventListener('click', function() {
+    var open = side.classList.toggle('open');
+    back.classList.toggle('open', open);
+  });
+  back.addEventListener('click', close);
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

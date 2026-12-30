@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+
+<div class="page-container forum-new-page">
+  <div class="thread-reply-card" style="max-width: 760px; margin: 0 auto;">
+    <h1 style="margin:0 0 6px;font-size:22px;color:#fff;">Edit Thread (Admin)</h1>
+    <p style="margin:0 0 18px;font-size:13px;color:#94a3b8;">Posted by {{ thread.author }}</p>
+
+    <form method="post" action="{{ url_for('forum_edit', thread_id=thread.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label class="reply-label">Judul Thread</label>
+      <input type="text" name="title" value="{{ thread.title }}" maxlength="100" required
+             style="width:100%;padding:10px 12px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:14px;margin-bottom:14px;">
+
+      <label class="reply-label">Isi Post Utama</label>
+      <textarea name="content" class="reply-textarea" rows="5">{{ thread.comments[0].text if thread.comments else '' }}</textarea>
+
+      <div class="reply-actions" style="margin-top:14px;">
+        <button type="submit" class="btn-submit-post">Simpan Perubahan</button>
+        <a href="{{ url_for('forum_thread', thread_id=thread.id) }}" class="btn-cancel-post">Batal</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

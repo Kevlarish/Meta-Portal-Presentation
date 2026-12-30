@@ -12,25 +12,17 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-
-{% if user %}
-<script>
-// Restrict backward & forward action from throwing logged-in user back to login page
-(function() {
-  if (window.history && window.history.pushState) {
-    window.history.pushState(null, "", window.location.href);
-    window.addEventListener("popstate", function(event) {
-      window.history.pushState(null, "", window.location.href);
-    });
-  }
-})();
-</script>
-{% endif %}
-
+<!-- Decorative animated gradient-mesh background -->
+<div class="bg-mesh" aria-hidden="true">
+  <div class="bg-blob bg-blob--purple"></div>
+  <div class="bg-blob bg-blob--teal"></div>
+  <div class="bg-blob bg-blob--red"></div>
+  <div class="bg-grid"></div>
+</div>
 
 <!-- ==================== NAVBAR ==================== -->
 <nav class="navbar">
-  <div class="navbar__logo" onclick="handleLogoClick()">META</div>
+  <a class="navbar__logo" href="{{ '/home' if user else '/login' }}">META</a>
 
   <div class="navbar__search">
     <input type="text" placeholder="Search...." id="navSearchInput"
@@ -47,6 +39,9 @@
   <div class="navbar__right">
     {% if user %}
     <div class="navbar__user-info">
+      {% if is_admin %}
+      <a href="{{ url_for('admin_dashboard') }}" style="background:#ef4444;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;letter-spacing:0.5px;text-decoration:none;margin-right:4px;" title="Buka Admin Panel">ADMIN</a>
+      {% endif %}
       <span class="navbar__user-name">{{ user }}</span>
       <a class="navbar__logout" href="#" onclick="return submitLogout(event)">Logout</a>
     </div>
@@ -80,6 +75,9 @@
 
     <!-- Hamburger Dropdown Menu -->
     <div class="hamburger-dropdown" id="hamburgerDropdown">
+      <div class="hamburger-mobile-search">
+        <input type="text" placeholder="Search...." onkeydown="if(event.key==='Enter'){const q=this.value.trim();if(q){window.location.href='/search?q='+encodeURIComponent(q);}}">
+      </div>
       {% if user %}
       <a class="hamburger-dropdown__item" href="/home">Home</a>
       <a class="hamburger-dropdown__item" href="/matches">Matches</a>
@@ -87,6 +85,10 @@
       <a class="hamburger-dropdown__item" href="/forum">Forum</a>
       <div class="hamburger-dropdown__item" onclick="openProfileModal(); closeHamburger();">Profil Akun</div>
       <div class="hamburger-dropdown__item" onclick="openMessagesModal(); closeHamburger();">Kotak Pesan</div>
+      {% if is_admin %}
+      <div class="hamburger-dropdown__sep"></div>
+      <a class="hamburger-dropdown__item" href="{{ url_for('admin_dashboard') }}" style="color:#fca5a5;font-weight:700;">🛡 Admin Panel</a>
+      {% endif %}
       <div class="hamburger-dropdown__sep"></div>
       <a class="hamburger-dropdown__item" href="#" onclick="return submitLogout(event)">Logout ({{ user }})</a>
       {% else %}

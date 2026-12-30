@@ -1,0 +1,67 @@
+name: Deploy to PythonAnywhere
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull latest code & reload PythonAnywhere
+        env:
+          PA_USER: ${{ secrets.PA_USER }}
+          PA_TOKEN: ${{ secrets.PA_TOKEN }}
+          PA_DOMAIN: ${{ secrets.PA_DOMAIN }}
+          PA_PATH: ${{ secrets.PA_PATH }}
+        run: |
+          python3 - <<'EOF'
+          import os, time, json, urllib.request, urllib.parse
+
+          user = os.environ["PA_USER"]
+          token = os.environ["PA_TOKEN"]
+          domain = os.environ["PA_DOMAIN"]
+          path = os.environ["PA_PATH"]
+          base = f"https://www.pythonanywhere.com/api/v0/user/{user}"
+          headers = {"Authorization": f"Token {token}"}
+
+          def req(method, url, data=None):
+              body = urllib.parse.urlencode(data).encode() if data else None
+              r = urllib.request.Request(url, data=body, headers=headers, method=method)
+              with urllib.request.urlopen(r, timeout=30) as resp:
+                  txt = resp.read().decode()
+                  return json.loads(txt) if txt else {}
+
+          # 1. Buat console bash sementara & tunggu siap
+          con = req("POST", f"{base}/consoles/", {"executable": "bash"})
+          cid = con["id"]
+          print(f"Created console #{cid}")
+
+          try:
+              for _ in range(15):
+                  try:
+                      out = req("GET", f"{base}/consoles/{cid}/get_latest_output/")
+                      if out.get("output"):
+                          break
+                  except Exception:
+                      pass
+                  time.sleep(2)
+
+              # 2. Jalankan git pull (jangan timpa *.json jika ada perubahan lokal di server)
+              cmd = f"cd {path} && git pull origin main\n"
+              req("POST", f"{base}/consoles/{cid}/send_input/", {"input": cmd})
+              time.sleep(8)
+              out = req("GET", f"{base}/consoles/{cid}/get_latest_output/")
+              print("=== CONSOLE OUTPUT ===")
+              print(out.get("output", ""))
+          finally:
+              try:
+                  req("DELETE", f"{base}/consoles/{cid}/")
+              except Exception:
+                  pass
+
+          # 3. Reload web app
+          req("POST", f"{base}/webapps/{domain}/reload/")
+          print(f"Reloaded {domain} successfully!")
+          EOF

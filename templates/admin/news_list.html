@@ -1,0 +1,67 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage News{% endblock %}
+{% block content %}
+<div class="adm-header">
+  <div>
+    <div class="adm-breadcrumb">Admin / Manage News</div>
+    <h1 class="adm-title">Manage News</h1>
+  </div>
+  <a href="{{ url_for('admin_news_new') }}" class="adm-btn adm-btn--green">+ Tambah Berita</a>
+</div>
+
+<div class="adm-card">
+  <div class="adm-card-head">
+    <div>
+      <h2 class="adm-card-title">Daftar Berita</h2>
+      <p class="adm-card-sub">Perubahan berita langsung tampil di halaman Home &amp; News viewer.</p>
+    </div>
+  </div>
+
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Judul</th>
+          <th>Publisher</th>
+          <th>Tanggal</th>
+          <th>Featured</th>
+          <th class="adm-text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for n in articles %}
+        <tr>
+          <td class="adm-id">#{{ n.num }}</td>
+          <td style="max-width:300px;">
+            <strong>{{ n.title }}</strong>
+            <div style="font-size:11.5px;color:#94a3b8;">{{ n.badge }}</div>
+          </td>
+          <td>{{ n.author }}</td>
+          <td style="color:#cbd5e1;font-size:12.5px;">{{ n.date }}</td>
+          <td>
+            {% if n.featured %}
+              <span class="adm-badge adm-badge--featured">★ Featured</span>
+            {% else %}
+              <span style="color:#64748b;font-size:12px;">—</span>
+            {% endif %}
+          </td>
+          <td class="adm-text-right">
+            <div class="adm-actions">
+              <a href="{{ url_for('news_detail', slug=n.slug) }}" target="_blank" class="adm-btn adm-btn--slate adm-btn--sm" title="Lihat di situs">👁</a>
+              <a href="{{ url_for('admin_news_edit', nid=n.id) }}" class="adm-btn adm-btn--blue adm-btn--sm">Edit</a>
+              <form method="post" action="{{ url_for('admin_news_delete', nid=n.id) }}" onsubmit="return confirm('Hapus berita ini?');" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="adm-btn adm-btn--red adm-btn--sm">Hapus</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="adm-empty">Belum ada berita tersimpan.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

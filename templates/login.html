@@ -6,7 +6,7 @@
     <form class="auth-panel" method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {# logo_y = 82 → padding-top: ~82px from top of panel #}
-      <div class="auth-logo" style="margin-top:82px;">META.PORTAL</div>
+      <div class="auth-logo" style="margin-top:0;">META.PORTAL</div>
 
       {# fields_top=135, spacing=38 → first field at 135px, second at 173px #}
       <div class="auth-fields" style="margin-top:{{ 135 - 82 - 28 }}px; gap:{{ 38 - 28 }}px;">

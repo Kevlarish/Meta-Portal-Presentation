@@ -11,11 +11,21 @@
     </div>
 
     <!-- Hero Banner -->
+    {% if featured_article %}
+    <div class="hero-banner hero-banner--fallback" onclick="window.location.href='/news/{{ featured_article.slug }}'" style="cursor: pointer;">
+      <span class="hero-badge">{{ featured_article.badge or 'Featured' }}</span>
+      <img src="{{ url_for('static', filename=featured_article.thumbnail or 'assets/home_banner.jpg') }}"
+           onerror="this.style.display='none'">
+      <span class="hero-banner__caption">{{ featured_article.title }}</span>
+    </div>
+    {% else %}
     <div class="hero-banner hero-banner--fallback" onclick="window.location.href='/news/carlotta-sign-with-fnatic'" style="cursor: pointer;">
+      <span class="hero-badge">Breaking</span>
       <img src="{{ url_for('static', filename='assets/home_banner.jpg') }}"
            onerror="this.style.display='none'">
       <span class="hero-banner__caption">C9 Exits Valorant</span>
     </div>
+    {% endif %}
 
     <!-- News Card -->
     <div class="news-card">
@@ -84,6 +94,7 @@
         <span class="event-card__name">{{ n }}</span>
         <span class="event-card__dates">{{ d }}</span>
       </div>
+      <span class="live-pulse-dot" title="Live Now"></span>
       <div class="event-card__accent" style="background:{{ c }}"></div>
     </div>
     {% endfor %}

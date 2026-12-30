@@ -1,0 +1,183 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Input Result Match{% endblock %}
+{% block content %}
+<div class="adm-header">
+  <div>
+    <div class="adm-breadcrumb">
+      <a href="{{ url_for('admin_dashboard') }}">Admin / Dashboard</a> /
+      <a href="{{ url_for('admin_tournament_detail', tid=tourney.id) }}">{{ tourney.name }}</a> /
+      Input Result
+    </div>
+    <h1 class="adm-title">Input Result: {{ match.team_a }} vs {{ match.team_b }}</h1>
+  </div>
+  <a href="{{ url_for('admin_tournament_detail', tid=tourney.id) }}" class="adm-btn adm-btn--ghost">← Kembali ke Daftar Match</a>
+</div>
+
+<div class="adm-series-banner">
+  <span class="adm-series-team">{{ match.team_a }}</span>
+  <span class="adm-series-score">{{ match.score_a }} : {{ match.score_b }}</span>
+  <span class="adm-series-team">{{ match.team_b }}</span>
+  <span class="adm-badge adm-badge--{{ match.status }}">{{ match.status }}</span>
+  <span style="font-size:12px;color:#94a3b8;">({{ match.format or 'BO3' }} — skor series dihitung otomatis)</span>
+</div>
+
+<div class="adm-map-tabs">
+  {% for i in range(1, map_count + 1) %}
+  <a href="{{ url_for('admin_match_result', mid=match.id, map_index=i) }}"
+     class="adm-map-tab{% if active_map == i %} active{% endif %}">
+    MAP {{ i }}{% if i in saved_maps %} ✔{% endif %}
+  </a>
+  {% endfor %}
+</div>
+
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="map_index" value="{{ active_map }}">
+
+  <div class="adm-card adm-card--form">
+    <h2 class="adm-card-title" style="margin-bottom:4px;">Input Data Map {{ active_map }}</h2>
+    <p class="adm-card-sub" style="margin-bottom:18px;color:#cbd5e1;">
+      Masukkan skor akhir ronde, nama map, MVP, serta statistik pemain untuk kedua tim.
+    </p>
+
+    <div style="display:flex;justify-content:center;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px;">
+      <div class="adm-field" style="align-items:center;">
+        <label for="scoreA">Skor {{ match.team_a }}</label>
+        <input id="scoreA" name="score_a" type="number" min="0" max="50" class="adm-input adm-score-input"
+               value="{{ current_map.score_a if current_map.score_a is not none else 0 }}" required>
+      </div>
+      <div style="font-size:24px;font-weight:800;padding-bottom:12px;">VS</div>
+      <div class="adm-field" style="align-items:center;">
+        <label for="scoreB">Skor {{ match.team_b }}</label>
+        <input id="scoreB" name="score_b" type="number" min="0" max="50" class="adm-input adm-score-input"
+               value="{{ current_map.score_b if current_map.score_b is not none else 0 }}" required>
+      </div>
+    </div>
+
+    <div class="adm-grid-2">
+      <div class="adm-field">
+        <label for="mapName">Nama Map Game</label>
+        <select id="mapName" name="map_name" class="adm-select">
+          <option value="">-- Pilih Map --</option>
+          {% for mp in map_pool %}
+          <option value="{{ mp }}" {% if current_map.map_name == mp %}selected{% endif %}>{{ mp }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="adm-field">
+        <label for="mvpName">Pemain Terpilih (MVP)</label>
+        <input id="mvpName" name="mvp" type="text" class="adm-input" maxlength="40"
+               value="{{ current_map.mvp or '' }}" placeholder="Contoh: f0rsakeN ({{ match.team_a_code }})">
+      </div>
+    </div>
+
+    <label class="adm-toggle" style="margin-top:12px;font-size:13px;color:#e2e8f0;">
+      <input type="checkbox" name="mark_done" value="1" {% if match.status == 'done' %}checked{% endif %}>
+      Tandai pertandingan sebagai <strong>Completed</strong>
+    </label>
+  </div>
+
+  <!-- Statistik Pemain Tim A (5 baris) -->
+  <div class="adm-stats-card">
+    <div class="adm-stats-title">
+      <span>{{ match.team_a }} <span style="font-size:12px;color:#94a3b8;font-weight:500;">({{ match.team_a_code }})</span></span>
+      <span class="adm-hint">Statistik 5 Pemain — Map {{ active_map }}</span>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-stats-table">
+        <thead>
+          <tr>
+            <th style="width:180px;">Nama Pemain (Nickname)</th>
+            <th style="width:130px;">Agent</th>
+            <th>ACS</th>
+            <th>Kills</th>
+            <th>Deaths</th>
+            <th>Assists</th>
+            <th>HS%</th>
+            <th>FK</th>
+            <th>FD</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set pa_list = current_map.players_a or [] %}
+          {% for i in range(1, 6) %}
+          {% set p = pa_list[i-1] if pa_list|length >= i else {} %}
+          <tr>
+            <td><input name="ta_name_{{ i }}" type="text" class="adm-input" placeholder="Player {{ i }}" value="{{ p.get('name', '') }}"></td>
+            <td>
+              <select name="ta_agent_{{ i }}" class="adm-select">
+                <option value="">—</option>
+                {% for ag in agents %}
+                <option value="{{ ag }}" {% if p.get('agent') == ag %}selected{% endif %}>{{ ag }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><input name="ta_acs_{{ i }}" type="number" min="0" max="999" class="adm-input adm-stat-num" value="{{ p.get('acs', '') }}"></td>
+            <td><input name="ta_k_{{ i }}" type="number" min="0" max="99" class="adm-input adm-stat-num" value="{{ p.get('kills', '') }}"></td>
+            <td><input name="ta_d_{{ i }}" type="number" min="0" max="99" class="adm-input adm-stat-num" value="{{ p.get('deaths', '') }}"></td>
+            <td><input name="ta_a_{{ i }}" type="number" min="0" max="99" class="adm-input adm-stat-num" value="{{ p.get('assists', '') }}"></td>
+            <td><input name="ta_hs_{{ i }}" type="text" class="adm-input adm-stat-num" placeholder="%" value="{{ p.get('hs', '') }}"></td>
+            <td><input name="ta_fk_{{ i }}" type="number" min="0" max="50" class="adm-input adm-stat-num" value="{{ p.get('fk', '') }}"></td>
+            <td><input name="ta_fd_{{ i }}" type="number" min="0" max="50" class="adm-input adm-stat-num" value="{{ p.get('fd', '') }}"></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Statistik Pemain Tim B (5 baris) -->
+  <div class="adm-stats-card">
+    <div class="adm-stats-title">
+      <span>{{ match.team_b }} <span style="font-size:12px;color:#94a3b8;font-weight:500;">({{ match.team_b_code }})</span></span>
+      <span class="adm-hint">Statistik 5 Pemain — Map {{ active_map }}</span>
+    </div>
+    <div class="adm-table-wrap">
+      <table class="adm-stats-table">
+        <thead>
+          <tr>
+            <th style="width:180px;">Nama Pemain (Nickname)</th>
+            <th style="width:130px;">Agent</th>
+            <th>ACS</th>
+            <th>Kills</th>
+            <th>Deaths</th>
+            <th>Assists</th>
+            <th>HS%</th>
+            <th>FK</th>
+            <th>FD</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set pb_list = current_map.players_b or [] %}
+          {% for i in range(1, 6) %}
+          {% set p = pb_list[i-1] if pb_list|length >= i else {} %}
+          <tr>
+            <td><input name="tb_name_{{ i }}" type="text" class="adm-input" placeholder="Player {{ i }}" value="{{ p.get('name', '') }}"></td>
+            <td>
+              <select name="tb_agent_{{ i }}" class="adm-select">
+                <option value="">—</option>
+                {% for ag in agents %}
+                <option value="{{ ag }}" {% if p.get('agent') == ag %}selected{% endif %}>{{ ag }}</option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><input name="tb_acs_{{ i }}" type="number" min="0" max="999" class="adm-input adm-stat-num" value="{{ p.get('acs', '') }}"></td>
+            <td><input name="tb_k_{{ i }}" type="number" min="0" max="99" class="adm-input adm-stat-num" value="{{ p.get('kills', '') }}"></td>
+            <td><input name="tb_d_{{ i }}" type="number" min="0" max="99" class="adm-input adm-stat-num" value="{{ p.get('deaths', '') }}"></td>
+            <td><input name="tb_a_{{ i }}" type="number" min="0" max="99" class="adm-input adm-stat-num" value="{{ p.get('assists', '') }}"></td>
+            <td><input name="tb_hs_{{ i }}" type="text" class="adm-input adm-stat-num" placeholder="%" value="{{ p.get('hs', '') }}"></td>
+            <td><input name="tb_fk_{{ i }}" type="number" min="0" max="50" class="adm-input adm-stat-num" value="{{ p.get('fk', '') }}"></td>
+            <td><input name="tb_fd_{{ i }}" type="number" min="0" max="50" class="adm-input adm-stat-num" value="{{ p.get('fd', '') }}"></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="adm-form-actions">
+    <a href="{{ url_for('admin_tournament_detail', tid=tourney.id) }}" class="adm-btn adm-btn--ghost">Kembali</a>
+    <button type="submit" class="adm-btn adm-btn--green">Simpan Hasil Map {{ active_map }}</button>
+  </div>
+</form>
+{% endblock %}

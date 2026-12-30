@@ -1,0 +1,136 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard Overview{% endblock %}
+{% block content %}
+<div class="adm-header">
+  <div>
+    <div class="adm-breadcrumb">Admin / Dashboard</div>
+    <h1 class="adm-title">Dashboard Overview</h1>
+  </div>
+  <a href="{{ url_for('admin_tournament_new') }}" class="adm-btn adm-btn--green">+ Tambah Turnamen Baru</a>
+</div>
+
+<div class="adm-kpi-grid">
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-label">Turnamen Aktif</div>
+    <div class="adm-kpi-value">{{ kpi.tournaments_active }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-label">Match Upcoming / Live</div>
+    <div class="adm-kpi-value">{{ kpi.matches_upcoming }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-label">Result Pending</div>
+    <div class="adm-kpi-value">{{ kpi.matches_pending_result }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-label">Total Berita</div>
+    <div class="adm-kpi-value">{{ kpi.news_total }}</div>
+  </div>
+</div>
+
+<div class="adm-card">
+  <div class="adm-card-head">
+    <div>
+      <h2 class="adm-card-title">Daftar Turnamen</h2>
+      <p class="adm-card-sub">Menampilkan seluruh data dari tournaments.json</p>
+    </div>
+    <form class="adm-search-form" method="get" action="{{ url_for('admin_dashboard') }}">
+      <input type="text" name="q" value="{{ search_query }}" class="adm-input" placeholder="Cari turnamen..." style="width:210px;padding:7px 10px;font-size:13px;">
+      <button type="submit" class="adm-btn adm-btn--slate adm-btn--sm">Cari</button>
+      {% if search_query %}
+      <a href="{{ url_for('admin_dashboard') }}" class="adm-btn adm-btn--ghost adm-btn--sm">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="adm-table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nama Turnamen</th>
+          <th>Status</th>
+          <th>Match</th>
+          <th>Jadwal</th>
+          <th class="adm-text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tournaments %}
+        <tr>
+          <td class="adm-id">#{{ t.num }}</td>
+          <td><strong>{{ t.name }}</strong><div style="font-size:11.5px;color:#94a3b8;">{{ t.organizer }}</div></td>
+          <td>
+            <span class="adm-badge adm-badge--{{ t.status }}">{{ t.status }}</span>
+          </td>
+          <td>{{ match_counts.get(t.id, 0) }}</td>
+          <td style="color:#cbd5e1;font-size:12.5px;">{{ t.date_range or 'TBA' }}</td>
+          <td class="adm-text-right">
+            <button type="button" class="adm-btn adm-btn--slate adm-btn--sm"
+                    onclick="openTourneyModal('{{ t.id }}', {{ t.name | tojson }})">
+              Kelola →
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="adm-empty">Tidak ada turnamen yang cocok.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Pengaturan Turnamen -->
+<div class="adm-modal-overlay" id="tourneyModal" onclick="closeTourneyModal()">
+  <div class="adm-modal" onclick="event.stopPropagation()">
+    <div style="font-size:28px;">⚙️</div>
+    <h3>Pengaturan Turnamen</h3>
+    <p>Anda memilih <strong id="modalTourneyName" style="color:#34d399;"></strong>.<br>Silakan pilih aksi yang ingin Anda lakukan:</p>
+    <div class="adm-modal-btn-stack" id="modalMainActions">
+      <a href="#" id="modalBtnDetail" class="adm-btn adm-btn--green">Lihat &amp; Kelola Match</a>
+      <a href="#" id="modalBtnAddMatch" class="adm-btn adm-btn--blue">+ Input Jadwal Baru</a>
+      <a href="#" id="modalBtnEdit" class="adm-btn adm-btn--slate">Edit Info Turnamen</a>
+      <button type="button" class="adm-btn adm-btn--red" onclick="showDeleteConfirm()">Hapus Turnamen</button>
+      <button type="button" class="adm-btn adm-btn--ghost" onclick="closeTourneyModal()">Batal</button>
+    </div>
+
+    <form method="post" id="modalDeleteForm" style="display:none;text-align:left;" action="#">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p style="color:#fca5a5;margin-bottom:8px;">
+        Menghapus turnamen juga akan menghapus seluruh match di dalamnya. Ketik ulang nama turnamen untuk konfirmasi:
+      </p>
+      <input type="text" name="confirm_name" id="confirmDeleteInput" class="adm-input" placeholder="Ketik nama turnamen..." required style="margin-bottom:10px;">
+      <div class="adm-modal-btn-stack">
+        <button type="submit" class="adm-btn adm-btn--red">Konfirmasi Hapus</button>
+        <button type="button" class="adm-btn adm-btn--ghost" onclick="hideDeleteConfirm()">Kembali</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openTourneyModal(id, name) {
+  document.getElementById('modalTourneyName').textContent = name;
+  document.getElementById('modalBtnDetail').href = '/admin/tournaments/' + encodeURIComponent(id);
+  document.getElementById('modalBtnAddMatch').href = '/admin/tournaments/' + encodeURIComponent(id) + '/matches/new';
+  document.getElementById('modalBtnEdit').href = '/admin/tournaments/' + encodeURIComponent(id) + '/edit';
+  document.getElementById('modalDeleteForm').action = '/admin/tournaments/' + encodeURIComponent(id) + '/delete';
+  document.getElementById('confirmDeleteInput').value = '';
+  hideDeleteConfirm();
+  document.getElementById('tourneyModal').classList.add('open');
+}
+function closeTourneyModal() {
+  document.getElementById('tourneyModal').classList.remove('open');
+}
+function showDeleteConfirm() {
+  document.getElementById('modalMainActions').style.display = 'none';
+  document.getElementById('modalDeleteForm').style.display = 'block';
+}
+function hideDeleteConfirm() {
+  document.getElementById('modalMainActions').style.display = 'flex';
+  document.getElementById('modalDeleteForm').style.display = 'none';
+}
+</script>
+{% endblock %}

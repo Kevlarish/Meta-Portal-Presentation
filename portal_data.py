@@ -101,6 +101,14 @@ NEWS_ARTICLES = {
 # ============================================================
 # 2. MATCHES DATA (Upcoming, Live, & Results)
 # ============================================================
+LIVE_STREAM_CONFIG = {
+    "video_id": "l9VxSMFMlKI",
+    "title": "LOUD vs. VIT — VALORANT Champions Shanghai — Grand Final",
+    "live_url": "https://www.youtube.com/live/l9VxSMFMlKI?si=LWDCkoDiwBUXbJLX",
+    "watch_url": "https://www.youtube.com/watch?v=l9VxSMFMlKI",
+    "embed_url": "https://www.youtube.com/embed/l9VxSMFMlKI",
+}
+
 UPCOMING_MATCHES_LIST = [
     {
         "id": "m-up-1",

@@ -16,9 +16,10 @@
       <span class="news-date">{{ article.date }}</span>
     </div>
 
-    {% if article.slug == 'carlotta-sign-with-fnatic' %}
+    {% set banner_img = article.get('thumbnail') or article.get('inline_image') or ('assets/home_banner.jpg' if article.slug == 'carlotta-sign-with-fnatic' else '') %}
+    {% if banner_img %}
     <div class="news-article-banner">
-      <img src="{{ url_for('static', filename='assets/home_banner.jpg') }}" onerror="this.parentElement.style.display='none'">
+      <img src="{{ url_for('static', filename=banner_img) }}" onerror="this.parentElement.style.display='none'">
     </div>
     {% endif %}
 

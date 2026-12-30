@@ -1,0 +1,74 @@
+{
+  "items": {
+    "masters-santiago": {
+      "id": "masters-santiago",
+      "num": 1,
+      "name": "Masters Santiago",
+      "organizer": "Riot Games",
+      "status": "live",
+      "date_range": "19 Nov - 5 Dec",
+      "accent": "#8a2be2",
+      "url": "/tournament/masters-santiago"
+    },
+    "vcl-korea": {
+      "id": "vcl-korea",
+      "num": 2,
+      "name": "VCL Korea",
+      "organizer": "Riot Games",
+      "status": "live",
+      "date_range": "19 Dec - 27 Dec",
+      "accent": "#17b890",
+      "url": "/matches"
+    },
+    "vcl-china": {
+      "id": "vcl-china",
+      "num": 3,
+      "name": "VCL China",
+      "organizer": "Riot Games",
+      "status": "upcoming",
+      "date_range": "20 Jan - 05 Feb",
+      "accent": "#17b890",
+      "url": "/matches"
+    },
+    "cn-stage-1": {
+      "id": "cn-stage-1",
+      "num": 4,
+      "name": "CN Stage 1",
+      "organizer": "Riot Games",
+      "status": "upcoming",
+      "date_range": "1 Feb",
+      "accent": "#e0263b",
+      "url": "/tournament/cn-stage-1"
+    },
+    "emea-stage-1": {
+      "id": "emea-stage-1",
+      "num": 5,
+      "name": "EMEA Stage 1",
+      "organizer": "Riot Games",
+      "status": "upcoming",
+      "date_range": "1 Feb",
+      "accent": "#b6e01b",
+      "url": "/matches"
+    },
+    "apac-stage-1": {
+      "id": "apac-stage-1",
+      "num": 6,
+      "name": "APAC Stage 1",
+      "organizer": "Riot Games",
+      "status": "upcoming",
+      "date_range": "8 Feb",
+      "accent": "#19b8e6",
+      "url": "/matches"
+    },
+    "amer-stage-1": {
+      "id": "amer-stage-1",
+      "num": 7,
+      "name": "AMER Stage 1",
+      "organizer": "Riot Games",
+      "status": "upcoming",
+      "date_range": "11 Feb",
+      "accent": "#f07a1d",
+      "url": "/matches"
+    }
+  }
+}

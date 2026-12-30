@@ -28,7 +28,8 @@ from flask import Flask, flash, jsonify, redirect, render_template, request, ses
 
 from web_models import (
     EMAIL_RE, MAX_PASSWORD_LEN, MIN_PASSWORD_LEN, USERNAME_RE,
-    ForumStore, MessageStore, PickemStore, LiveChatStore, StoreError, UserStore
+    ForumStore, MatchStore, MessageStore, NewsStore, PickemStore, LiveChatStore,
+    StoreError, TournamentStore, UserStore
 )
 from portal_data import (
     DETAILED_MATCH_T1_PRX, LIVE_WATCH_MATCH, MASTER_SANTIAGO_DATA,
@@ -67,7 +68,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=PROD,
-    MAX_CONTENT_LENGTH=16 * 1024,
+    MAX_CONTENT_LENGTH=128 * 1024,
 )
 if os.environ.get("TRUSTED_PROXY") == "1":
     from werkzeug.middleware.proxy_fix import ProxyFix
@@ -84,6 +85,9 @@ MESSAGES_FILE = DATA_DIR / "messages.json"
 FORUM_FILE = DATA_DIR / "forum.json"
 PICKEM_FILE = DATA_DIR / "pickems.json"
 CHAT_FILE = DATA_DIR / "live_chat.json"
+TOURNAMENTS_FILE = DATA_DIR / "tournaments.json"
+MATCHES_FILE = DATA_DIR / "matches.json"
+NEWS_FILE = DATA_DIR / "news.json"
 
 NEWS = ['DRX Calls up academy teams player "yong" to main rosters', "M80 Statement",
         "Nongshim Red Force make a legendary history", "Paper Rex dominates NRG",
@@ -290,12 +294,228 @@ def get_chat() -> LiveChatStore:
     return LiveChatStore(CHAT_FILE)
 
 
+VALORANT_AGENTS = [
+    "Astra", "Breach", "Brimstone", "Chamber", "Clove", "Cypher", "Deadlock",
+    "Fade", "Gekko", "Harbor", "Iso", "Jett", "KAY/O", "Killjoy", "Neon",
+    "Omen", "Phoenix", "Raze", "Reyna", "Sage", "Skye", "Sova", "Tejo",
+    "Viper", "Vyse", "Waylay", "Yoru",
+]
+VALORANT_MAPS = [
+    "Abyss", "Ascent", "Bind", "Breeze", "Fracture", "Haven",
+    "Icebox", "Lotus", "Pearl", "Split", "Sunset",
+]
+NEWS_BADGES = [
+    "Breaking News", "Community", "Roster Move", "Official", "Tournament", "Match Recap", "News",
+]
+
+
+def _default_tournaments() -> list[dict]:
+    items = []
+    seen = set()
+    for name, date_range, color in LIVE:
+        tid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        if tid in seen:
+            continue
+        seen.add(tid)
+        items.append({
+            "id": tid,
+            "name": name,
+            "organizer": "Riot Games",
+            "status": "live",
+            "date_range": date_range,
+            "accent": color,
+            "url": "/tournament/masters-santiago" if "masters" in name.lower() else "/matches",
+        })
+    for name, date_range, color in UPCOMING:
+        tid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        if tid in seen:
+            continue
+        seen.add(tid)
+        items.append({
+            "id": tid,
+            "name": name,
+            "organizer": "Riot Games",
+            "status": "upcoming",
+            "date_range": date_range,
+            "accent": color,
+            "url": "/tournament/cn-stage-1" if "cn stage 1" in name.lower() else "/matches",
+        })
+    return items
+
+
+def _default_matches() -> list[dict]:
+    out = []
+    t_list = _default_tournaments()
+
+    def guess_tid(t_name: str) -> str:
+        low = (t_name or "").lower()
+        for t in t_list:
+            if t["name"].lower() in low or low in t["name"].lower():
+                return t["id"]
+        if "santiago" in low or "masters" in low:
+            return "masters-santiago"
+        if "korea" in low:
+            return "vcl-korea"
+        if "china" in low:
+            return "vcl-china"
+        return t_list[0]["id"] if t_list else "masters-santiago"
+
+    for m in UPCOMING_MATCHES_LIST:
+        st = "live" if m.get("status_type") == "live" else "upcoming"
+        out.append({
+            **m,
+            "tournament_id": guess_tid(m.get("tournament_name", "")),
+            "format": m.get("format", "BO3"),
+            "scheduled_at": m.get("time", "TBD"),
+            "status": st,
+            "stream_links": m.get("stream_links", {}),
+            "maps": m.get("maps", []),
+        })
+    for m in RESULT_MATCHES_LIST:
+        out.append({
+            **m,
+            "tournament_id": guess_tid(m.get("tournament_name", "")),
+            "format": m.get("format", "BO3"),
+            "scheduled_at": m.get("time", "TBD"),
+            "status": "done",
+            "stream_links": m.get("stream_links", {}),
+            "maps": m.get("maps", []),
+        })
+    return out
+
+
+def _default_news() -> list[dict]:
+    out = []
+    for i, (slug, art) in enumerate(NEWS_ARTICLES.items(), start=1):
+        is_feat = (slug == "carlotta-sign-with-fnatic")
+        out.append({
+            "id": f"n-{i}",
+            "slug": slug,
+            "title": art.get("title", ""),
+            "author": art.get("author", "META Esports Desk"),
+            "date": art.get("date", ""),
+            "badge": art.get("badge", "News"),
+            "summary": art.get("summary", ""),
+            "content": art.get("content", []),
+            "featured": is_feat,
+            "thumbnail": "assets/home_banner.jpg" if is_feat else "",
+            "inline_image": "",
+        })
+    return out
+
+
+def get_tournaments() -> TournamentStore:
+    store = TournamentStore(TOURNAMENTS_FILE)
+    store.seed_if_empty(_default_tournaments())
+    return store
+
+
+def get_matches() -> MatchStore:
+    store = MatchStore(MATCHES_FILE)
+    store.seed_if_empty(_default_matches())
+    return store
+
+
+def get_news() -> NewsStore:
+    store = NewsStore(NEWS_FILE)
+    store.seed_if_empty(_default_news())
+    return store
+
+
+def list_news_images() -> list[dict]:
+    assets_dir = BASE / "static" / "assets"
+    results = []
+    if assets_dir.is_dir():
+        for p in sorted(assets_dir.iterdir()):
+            if p.is_file() and p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                rel = f"assets/{p.name}"
+                label = p.stem.replace("_", " ").title()
+                results.append({"path": rel, "label": label})
+    return results
+
+
+def _match_to_upcoming_view(m: dict) -> dict:
+    return {
+        **m,
+        "status_type": "live" if m.get("status") == "live" else "upcoming",
+        "status_text": "LIVE" if m.get("status") == "live" else (m.get("scheduled_at") or m.get("time") or "Upcoming"),
+    }
+
+
+def _youtube_embed_url(url: str) -> str:
+    if not url:
+        return ""
+    m = re.search(r"(?:youtube\.com/(?:watch\?v=|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{6,20})", url)
+    return f"https://www.youtube.com/embed/{m.group(1)}" if m else ""
+
+
+def _match_to_watch_view(m: dict) -> dict:
+    sl = m.get("stream_links") or {}
+    sa = m.get("score_a", "-")
+    sb = m.get("score_b", "-")
+    status_type = "live" if m.get("status") == "live" else m.get("status", "upcoming")
+    yt_url = sl.get("youtube") or sl.get("vod") or ""
+    stream = None
+    if yt_url:
+        embed = _youtube_embed_url(yt_url)
+        if embed:
+            stream = {
+                "title": f"{m.get('team_a', m.get('team_a_code'))} vs {m.get('team_b', m.get('team_b_code'))}",
+                "live_url": yt_url,
+                "embed_url": embed,
+            }
+    elif status_type == "live":
+        from portal_data import LIVE_STREAM_CONFIG
+        stream = dict(LIVE_STREAM_CONFIG)
+    return {
+        "id": m.get("id", ""),
+        "title": f"{m.get('team_a', m.get('team_a_code'))} vs {m.get('team_b', m.get('team_b_code'))} — {m.get('tournament_name', 'META.PORTAL')}",
+        "video_title": f"{m.get('tournament_stage', 'Match')} • {m.get('scheduled_at') or m.get('time', '')}",
+        "status_type": status_type,
+        "status_text": "LIVE" if status_type == "live" else ("COMPLETED" if status_type == "done" else "UPCOMING"),
+        "team_a_code": m.get("team_a_code", ""),
+        "team_a_name": m.get("team_a", m.get("team_a_code", "")),
+        "team_a_tag": m.get("team_a_tag", ""),
+        "flag_a": m.get("flag_a", "🎮"),
+        "team_b_code": m.get("team_b_code", ""),
+        "team_b_name": m.get("team_b", m.get("team_b_code", "")),
+        "team_b_tag": m.get("team_b_tag", ""),
+        "flag_b": m.get("flag_b", "🎮"),
+        "score_a": str(sa),
+        "score_b": str(sb),
+        "tournament_name": m.get("tournament_name", ""),
+        "lineup_team_name": m.get("lineup_team_name") or f"{m.get('team_a_code', '')} LINEUP",
+        "lineup_players": m.get("lineup_players") or [],
+        "secondary_game": None,
+        "stream": stream,
+        "stream_links": {
+            "youtube": sl.get("youtube", ""),
+            "twitch": sl.get("twitch", ""),
+            "tiktok": sl.get("tiktok", ""),
+            "vod": sl.get("vod", ""),
+        },
+    }
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get("user"):
             flash("Silakan login terlebih dahulu untuk mengakses halaman ini.", "warn")
             return redirect(url_for("login", next=request.full_path.rstrip("?")))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        username = session.get("user")
+        if not username:
+            flash("Silakan login terlebih dahulu untuk mengakses Admin Panel.", "warn")
+            return redirect(url_for("login", next=request.full_path.rstrip("?")))
+        if not get_store().is_admin(username):
+            return render_template("403.html", current_role=get_store().get_role(username)), 403
         return f(*args, **kwargs)
     return decorated_function
 
@@ -383,7 +603,8 @@ def security_headers(resp):
     resp.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-        "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+        "font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; "
+        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; "
         "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
     if PROD:
         resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
@@ -396,8 +617,19 @@ def security_headers(resp):
 
 @app.context_processor
 def inject():
+    uname = session.get("user")
+    role = "guest"
+    is_admin_flag = False
+    if uname:
+        try:
+            role = get_store().get_role(uname)
+            is_admin_flag = (role == "admin")
+        except StoreError:
+            pass
     return {
-        "user": session.get("user"),
+        "user": uname,
+        "user_role": role,
+        "is_admin": is_admin_flag,
         "colors": TEAM_COLORS,
         "team_logo_url": team_logo_url,
     }
@@ -502,13 +734,39 @@ def register():
 @app.route("/home")
 @login_required
 def home():
+    news_items = get_news().get_all()
+    featured_article = next((a for a in news_items if a.get("featured")), None)
+    list_articles = [a for a in news_items if not featured_article or a["id"] != featured_article["id"]]
+    home_news = [a["title"] for a in list_articles[:6]]
+    home_slugs = {a["title"]: a["slug"] for a in list_articles[:6]}
+
+    all_tournaments = get_tournaments().get_all()
+    live_events = [
+        (t["name"], t.get("date_range") or "Live Now", t.get("accent", "#8a2be2"), t.get("url") or "/matches")
+        for t in all_tournaments if t.get("status") == "live"
+    ]
+    upcoming_events = [
+        (t["name"], t.get("date_range") or "TBA", t.get("accent", "#17b890"), t.get("url") or "/matches")
+        for t in all_tournaments if t.get("status") == "upcoming"
+    ]
+
+    stored_matches = get_matches().get_all(status="upcoming") + get_matches().get_all(status="live")
+    if stored_matches:
+        home_matches = [
+            (m["team_a_code"], m["team_b_code"], m.get("scheduled_at") or m.get("time") or "TBD")
+            for m in stored_matches[:7]
+        ]
+    else:
+        home_matches = MATCHES
+
     return render_template(
         "home.html",
-        news=NEWS,
-        news_slugs=NEWS_SLUG_MAP,
-        matches=MATCHES,
-        live=LIVE,
-        upcoming=UPCOMING
+        news=home_news or NEWS,
+        news_slugs=home_slugs or NEWS_SLUG_MAP,
+        featured_article=featured_article,
+        matches=home_matches,
+        live=[(n, d, c) for n, d, c, _ in live_events] or LIVE,
+        upcoming=[(n, d, c) for n, d, c, _ in upcoming_events] or UPCOMING,
     )
 
 
@@ -524,7 +782,7 @@ def logout():
 @app.route("/news/<slug>")
 @login_required
 def news_detail(slug):
-    article = NEWS_ARTICLES.get(slug)
+    article = get_news().get_by_slug(slug) or NEWS_ARTICLES.get(slug)
     if not article:
         flash("Artikel berita tidak ditemukan.", "warn")
         return redirect(url_for("home"))
@@ -535,11 +793,15 @@ def news_detail(slug):
 @login_required
 def matches():
     active_tab = request.args.get("tab", "upcoming").lower()
+    mstore = get_matches()
+    live_m = [_match_to_upcoming_view(m) for m in mstore.get_all(status="live")]
+    up_m = [_match_to_upcoming_view(m) for m in mstore.get_all(status="upcoming")]
+    done_m = mstore.get_all(status="done")
     return render_template(
         "matches.html",
         active_tab=active_tab,
-        upcoming_matches=UPCOMING_MATCHES_LIST,
-        result_matches=RESULT_MATCHES_LIST
+        upcoming_matches=live_m + up_m,
+        result_matches=done_m,
     )
 
 
@@ -554,7 +816,11 @@ def match_detail(match_id):
 @login_required
 def watch():
     match_id = request.args.get("id", "").strip()
-    watch_data = get_watch_match(match_id)
+    stored = get_matches().get(match_id) if match_id else None
+    if stored:
+        watch_data = _match_to_watch_view(stored)
+    else:
+        watch_data = get_watch_match(match_id)
     room_id = watch_data.get("id") or LIVE_WATCH_MATCH["id"]
     chat_messages = get_chat().get_messages(match_id=room_id)
     return render_template("watch.html", watch_data=watch_data, chat_messages=chat_messages)
@@ -680,6 +946,40 @@ def forum_reply(thread_id):
     else:
         flash("Thread diskusi tidak ditemukan.", "error")
         return redirect(url_for("forum"))
+    return redirect(url_for("forum_thread", thread_id=thread_id))
+
+
+@app.route("/forum/<thread_id>/edit", methods=["GET", "POST"])
+@admin_required
+def forum_edit(thread_id):
+    fstore = get_forum()
+    t = fstore.get_thread(thread_id)
+    if not t:
+        flash("Thread diskusi tidak ditemukan.", "warn")
+        return redirect(url_for("forum"))
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        content = request.form.get("content", "")
+        ok, msg = fstore.update_thread(thread_id, title, content)
+        flash(msg, "ok" if ok else "error")
+        if ok:
+            return redirect(url_for("forum_thread", thread_id=thread_id))
+    return render_template("forum_edit.html", thread=t)
+
+
+@app.route("/forum/<thread_id>/delete", methods=["POST"])
+@admin_required
+def forum_delete(thread_id):
+    ok, msg = get_forum().delete_thread(thread_id)
+    flash(msg, "ok" if ok else "error")
+    return redirect(url_for("forum"))
+
+
+@app.route("/forum/<thread_id>/comment/<int:comment_index>/delete", methods=["POST"])
+@admin_required
+def forum_comment_delete(thread_id, comment_index):
+    ok, msg = get_forum().delete_comment(thread_id, comment_index)
+    flash(msg, "ok" if ok else "error")
     return redirect(url_for("forum_thread", thread_id=thread_id))
 
 
@@ -1207,6 +1507,463 @@ def api_chat_send():
         return jsonify({"ok": True, "message": new_msg})
     except Exception:
         return jsonify({"ok": False, "message": "Gagal menyimpan pesan."}), 500
+
+
+# ============================================================
+# ADMIN PANEL ROUTES (ROLE: ADMIN ONLY)
+# ============================================================
+def _parse_player_rows(prefix: str, count: int = 5) -> list[dict]:
+    rows = []
+    for i in range(1, count + 1):
+        name = request.form.get(f"{prefix}_name_{i}", "").strip()[:40]
+        agent = request.form.get(f"{prefix}_agent_{i}", "").strip()[:30]
+        acs = request.form.get(f"{prefix}_acs_{i}", "").strip()[:6]
+        kills = request.form.get(f"{prefix}_k_{i}", "").strip()[:6]
+        deaths = request.form.get(f"{prefix}_d_{i}", "").strip()[:6]
+        assists = request.form.get(f"{prefix}_a_{i}", "").strip()[:6]
+        hs = request.form.get(f"{prefix}_hs_{i}", "").strip()[:8]
+        fk = request.form.get(f"{prefix}_fk_{i}", "").strip()[:6]
+        fd = request.form.get(f"{prefix}_fd_{i}", "").strip()[:6]
+        if any((name, agent, acs, kills, deaths, assists, hs, fk, fd)):
+            rows.append({
+                "name": name,
+                "agent": agent,
+                "acs": acs,
+                "kills": kills,
+                "deaths": deaths,
+                "assists": assists,
+                "hs": hs,
+                "fk": fk,
+                "fd": fd,
+            })
+    return rows
+
+
+@app.route("/admin")
+@admin_required
+def admin_dashboard():
+    q = request.args.get("q", "").strip()
+    tstore = get_tournaments()
+    mstore = get_matches()
+    nstore = get_news()
+
+    all_tournaments = tstore.get_all()
+    filtered_tournaments = tstore.get_all(q) if q else all_tournaments
+    all_matches = mstore.get_all()
+    all_news = nstore.get_all()
+
+    match_counts: dict[str, int] = defaultdict(int)
+    for m in all_matches:
+        match_counts[m.get("tournament_id", "")] += 1
+
+    kpi = {
+        "tournaments_active": sum(1 for t in all_tournaments if t.get("status") in ("live", "upcoming")),
+        "tournaments_total": len(all_tournaments),
+        "matches_upcoming": sum(1 for m in all_matches if m.get("status") in ("upcoming", "live")),
+        "matches_pending_result": sum(1 for m in all_matches if m.get("status") != "done"),
+        "news_total": len(all_news),
+    }
+    return render_template(
+        "admin/dashboard.html",
+        active_nav="dashboard",
+        tournaments=filtered_tournaments,
+        match_counts=match_counts,
+        search_query=q,
+        kpi=kpi,
+    )
+
+
+@app.route("/admin/tournaments/new", methods=["GET", "POST"])
+@admin_required
+def admin_tournament_new():
+    if request.method == "POST":
+        ok, msg, rec = get_tournaments().create(
+            name=request.form.get("name", ""),
+            organizer=request.form.get("organizer", "Riot Games"),
+            status=request.form.get("status", "upcoming"),
+            date_range=request.form.get("date_range", ""),
+            accent=request.form.get("accent", "#17b890"),
+        )
+        flash(msg, "ok" if ok else "error")
+        if ok:
+            return redirect(url_for("admin_dashboard"))
+    return render_template(
+        "admin/tournament_form.html",
+        active_nav="dashboard",
+        mode="new",
+        tourney={},
+    )
+
+
+@app.route("/admin/tournaments/<tid>/edit", methods=["GET", "POST"])
+@admin_required
+def admin_tournament_edit(tid):
+    tstore = get_tournaments()
+    t = tstore.get(tid)
+    if not t:
+        flash("Turnamen tidak ditemukan.", "warn")
+        return redirect(url_for("admin_dashboard"))
+    if request.method == "POST":
+        ok, msg = tstore.update(
+            tid=tid,
+            name=request.form.get("name", ""),
+            organizer=request.form.get("organizer", "Riot Games"),
+            status=request.form.get("status", "upcoming"),
+            date_range=request.form.get("date_range", ""),
+            accent=request.form.get("accent", "#17b890"),
+        )
+        flash(msg, "ok" if ok else "error")
+        if ok:
+            return redirect(url_for("admin_dashboard"))
+    return render_template(
+        "admin/tournament_form.html",
+        active_nav="dashboard",
+        mode="edit",
+        tourney=t,
+    )
+
+
+@app.route("/admin/tournaments/<tid>/delete", methods=["POST"])
+@admin_required
+def admin_tournament_delete(tid):
+    tstore = get_tournaments()
+    t = tstore.get(tid)
+    if not t:
+        flash("Turnamen tidak ditemukan.", "warn")
+        return redirect(url_for("admin_dashboard"))
+    confirm_name = request.form.get("confirm_name", "").strip()
+    if confirm_name != t["name"]:
+        flash("Konfirmasi nama turnamen tidak sesuai. Turnamen tidak dihapus.", "error")
+        return redirect(url_for("admin_dashboard"))
+    get_matches().delete_by_tournament(tid)
+    ok, msg = tstore.delete(tid)
+    flash(msg, "ok" if ok else "error")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/tournaments/<tid>")
+@admin_required
+def admin_tournament_detail(tid):
+    t = get_tournaments().get(tid)
+    if not t:
+        flash("Turnamen tidak ditemukan.", "warn")
+        return redirect(url_for("admin_dashboard"))
+    status_filter = request.args.get("status", "all").lower()
+    if status_filter not in ("all", "upcoming", "live", "done"):
+        status_filter = "all"
+    matches_list = get_matches().get_all(
+        tournament_id=tid,
+        status=None if status_filter == "all" else status_filter,
+    )
+    return render_template(
+        "admin/tournament_detail.html",
+        active_nav="dashboard",
+        tourney=t,
+        matches=matches_list,
+        status_filter=status_filter,
+    )
+
+
+@app.route("/admin/tournaments/<tid>/matches/new", methods=["GET", "POST"])
+@admin_required
+def admin_match_new(tid):
+    t = get_tournaments().get(tid)
+    if not t:
+        flash("Turnamen tidak ditemukan.", "warn")
+        return redirect(url_for("admin_dashboard"))
+    teams = sorted(_TEAM_CANONICAL_NAMES.items(), key=lambda kv: kv[1].lower())
+    if request.method == "POST":
+        ta_code = request.form.get("team_a_code", "").strip().upper()
+        tb_code = request.form.get("team_b_code", "").strip().upper()
+        payload = {
+            "tournament_id": tid,
+            "tournament_name": t["name"],
+            "tournament_stage": request.form.get("stage", "Group Stage"),
+            "team_a_code": ta_code,
+            "team_a": _TEAM_CANONICAL_NAMES.get(ta_code, ta_code),
+            "team_b_code": tb_code,
+            "team_b": _TEAM_CANONICAL_NAMES.get(tb_code, tb_code),
+            "format": request.form.get("format", "BO3"),
+            "scheduled_at": request.form.get("scheduled_at", ""),
+            "status": request.form.get("status", "upcoming"),
+            "accent": t.get("accent", "#17b890"),
+            "stream_links": {
+                "youtube": request.form.get("stream_youtube", ""),
+                "twitch": request.form.get("stream_twitch", ""),
+                "tiktok": request.form.get("stream_tiktok", ""),
+                "vod": request.form.get("stream_vod", ""),
+            },
+        }
+        ok, msg, _ = get_matches().create(payload)
+        flash(msg, "ok" if ok else "error")
+        if ok:
+            return redirect(url_for("admin_tournament_detail", tid=tid))
+        return render_template(
+            "admin/match_form.html",
+            active_nav="dashboard",
+            mode="new",
+            tourney=t,
+            match=payload,
+            teams=teams,
+        )
+    return render_template(
+        "admin/match_form.html",
+        active_nav="dashboard",
+        mode="new",
+        tourney=t,
+        match={"format": "BO3", "status": "upcoming", "stream_links": {}},
+        teams=teams,
+    )
+
+
+@app.route("/admin/matches/<mid>/edit", methods=["GET", "POST"])
+@admin_required
+def admin_match_edit(mid):
+    mstore = get_matches()
+    m = mstore.get(mid)
+    if not m:
+        flash("Pertandingan tidak ditemukan.", "warn")
+        return redirect(url_for("admin_dashboard"))
+    t = get_tournaments().get(m.get("tournament_id", "")) or {
+        "id": m.get("tournament_id", ""),
+        "name": m.get("tournament_name", "Turnamen"),
+    }
+    teams = sorted(_TEAM_CANONICAL_NAMES.items(), key=lambda kv: kv[1].lower())
+    if request.method == "POST":
+        ta_code = request.form.get("team_a_code", "").strip().upper()
+        tb_code = request.form.get("team_b_code", "").strip().upper()
+        payload = {
+            "tournament_stage": request.form.get("stage", ""),
+            "team_a_code": ta_code,
+            "team_a": _TEAM_CANONICAL_NAMES.get(ta_code, ta_code),
+            "team_b_code": tb_code,
+            "team_b": _TEAM_CANONICAL_NAMES.get(tb_code, tb_code),
+            "format": request.form.get("format", "BO3"),
+            "scheduled_at": request.form.get("scheduled_at", ""),
+            "status": request.form.get("status", "upcoming"),
+            "stream_links": {
+                "youtube": request.form.get("stream_youtube", ""),
+                "twitch": request.form.get("stream_twitch", ""),
+                "tiktok": request.form.get("stream_tiktok", ""),
+                "vod": request.form.get("stream_vod", ""),
+            },
+        }
+        ok, msg = mstore.update(mid, payload)
+        flash(msg, "ok" if ok else "error")
+        if ok:
+            return redirect(url_for("admin_tournament_detail", tid=t["id"]))
+        m.update(payload)
+    return render_template(
+        "admin/match_form.html",
+        active_nav="dashboard",
+        mode="edit",
+        tourney=t,
+        match=m,
+        teams=teams,
+    )
+
+
+@app.route("/admin/matches/<mid>/delete", methods=["POST"])
+@admin_required
+def admin_match_delete(mid):
+    mstore = get_matches()
+    m = mstore.get(mid)
+    tid = m.get("tournament_id", "") if m else ""
+    ok, msg = mstore.delete(mid)
+    flash(msg, "ok" if ok else "error")
+    if tid:
+        return redirect(url_for("admin_tournament_detail", tid=tid))
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/matches/<mid>/result", methods=["GET", "POST"])
+@admin_required
+def admin_match_result(mid):
+    mstore = get_matches()
+    m = mstore.get(mid)
+    if not m:
+        flash("Pertandingan tidak ditemukan.", "warn")
+        return redirect(url_for("admin_dashboard"))
+    t = get_tournaments().get(m.get("tournament_id", "")) or {
+        "id": m.get("tournament_id", ""),
+        "name": m.get("tournament_name", "Turnamen"),
+    }
+    fmt = (m.get("format") or "BO3").upper()
+    map_count = 1 if fmt == "BO1" else (5 if fmt == "BO5" else 3)
+    try:
+        active_map = int(request.values.get("map_index", 1))
+    except ValueError:
+        active_map = 1
+    active_map = max(1, min(map_count, active_map))
+
+    if request.method == "POST":
+        try:
+            score_a = int(request.form.get("score_a", 0))
+            score_b = int(request.form.get("score_b", 0))
+        except ValueError:
+            flash("Skor map harus berupa angka bulat.", "error")
+            return redirect(url_for("admin_match_result", mid=mid, map_index=active_map))
+        map_name = request.form.get("map_name", "").strip()
+        mvp = request.form.get("mvp", "").strip()
+        mark_done = request.form.get("mark_done") == "1"
+        players_a = _parse_player_rows("ta", 5)
+        players_b = _parse_player_rows("tb", 5)
+        ok, msg = mstore.save_map_result(
+            mid=mid,
+            map_index=active_map,
+            map_name=map_name,
+            score_a=score_a,
+            score_b=score_b,
+            mvp=mvp,
+            players_a=players_a,
+            players_b=players_b,
+            mark_done=mark_done,
+        )
+        flash(msg, "ok" if ok else "error")
+        return redirect(url_for("admin_match_result", mid=mid, map_index=active_map))
+
+    saved_maps = {int(x.get("index", 0)): x for x in (m.get("maps") or [])}
+    current_map = saved_maps.get(active_map, {
+        "index": active_map,
+        "map_name": "",
+        "score_a": 0,
+        "score_b": 0,
+        "mvp": "",
+        "players_a": [],
+        "players_b": [],
+    })
+    return render_template(
+        "admin/result_form.html",
+        active_nav="dashboard",
+        tourney=t,
+        match=m,
+        map_count=map_count,
+        active_map=active_map,
+        saved_maps=saved_maps,
+        current_map=current_map,
+        agents=VALORANT_AGENTS,
+        map_pool=VALORANT_MAPS,
+    )
+
+
+@app.route("/admin/news")
+@admin_required
+def admin_news_list():
+    articles = get_news().get_all()
+    return render_template(
+        "admin/news_list.html",
+        active_nav="news",
+        articles=articles,
+    )
+
+
+@app.route("/admin/news/new", methods=["GET", "POST"])
+@admin_required
+def admin_news_new():
+    images = list_news_images()
+    valid_paths = {img["path"] for img in images}
+    if request.method == "POST":
+        thumb = request.form.get("thumbnail", "").strip()
+        inline_img = request.form.get("inline_image", "").strip()
+        if thumb and thumb not in valid_paths:
+            thumb = ""
+        if inline_img and inline_img not in valid_paths:
+            inline_img = ""
+        ok, msg, _ = get_news().create(
+            title=request.form.get("title", ""),
+            body_text=request.form.get("body", ""),
+            author=session.get("user") or "Admin",
+            badge=request.form.get("badge", "News"),
+            summary=request.form.get("summary", ""),
+            featured=request.form.get("featured") == "on",
+            thumbnail=thumb,
+            inline_image=inline_img,
+        )
+        flash(msg, "ok" if ok else "error")
+        if ok:
+            return redirect(url_for("admin_news_list"))
+        article = {
+            "title": request.form.get("title", ""),
+            "badge": request.form.get("badge", "News"),
+            "summary": request.form.get("summary", ""),
+            "content": request.form.get("body", "").splitlines(),
+            "featured": request.form.get("featured") == "on",
+            "thumbnail": thumb,
+            "inline_image": inline_img,
+        }
+        return render_template(
+            "admin/news_form.html",
+            active_nav="news",
+            mode="new",
+            article=article,
+            badges=NEWS_BADGES,
+            images=images,
+        )
+    return render_template(
+        "admin/news_form.html",
+        active_nav="news",
+        mode="new",
+        article={"badge": "News", "featured": False, "content": []},
+        badges=NEWS_BADGES,
+        images=images,
+    )
+
+
+@app.route("/admin/news/<nid>/edit", methods=["GET", "POST"])
+@admin_required
+def admin_news_edit(nid):
+    nstore = get_news()
+    art = nstore.get(nid)
+    if not art:
+        flash("Berita tidak ditemukan.", "warn")
+        return redirect(url_for("admin_news_list"))
+    images = list_news_images()
+    valid_paths = {img["path"] for img in images}
+    if request.method == "POST":
+        thumb = request.form.get("thumbnail", "").strip()
+        inline_img = request.form.get("inline_image", "").strip()
+        if thumb and thumb not in valid_paths:
+            thumb = ""
+        if inline_img and inline_img not in valid_paths:
+            inline_img = ""
+        ok, msg = nstore.update(
+            nid=nid,
+            title=request.form.get("title", ""),
+            body_text=request.form.get("body", ""),
+            badge=request.form.get("badge", "News"),
+            summary=request.form.get("summary", ""),
+            featured=request.form.get("featured") == "on",
+            thumbnail=thumb,
+            inline_image=inline_img,
+        )
+        flash(msg, "ok" if ok else "error")
+        if ok:
+            return redirect(url_for("admin_news_list"))
+        art.update({
+            "title": request.form.get("title", ""),
+            "badge": request.form.get("badge", "News"),
+            "summary": request.form.get("summary", ""),
+            "content": request.form.get("body", "").splitlines(),
+            "featured": request.form.get("featured") == "on",
+            "thumbnail": thumb,
+            "inline_image": inline_img,
+        })
+    return render_template(
+        "admin/news_form.html",
+        active_nav="news",
+        mode="edit",
+        article=art,
+        badges=NEWS_BADGES,
+        images=images,
+    )
+
+
+@app.route("/admin/news/<nid>/delete", methods=["POST"])
+@admin_required
+def admin_news_delete(nid):
+    ok, msg = get_news().delete(nid)
+    flash(msg, "ok" if ok else "error")
+    return redirect(url_for("admin_news_list"))
 
 
 if __name__ == "__main__":

@@ -1,63 +1,6 @@
 {% extends "base.html" %}
 {% block body %}
 
-<style>
- 
-  .page-container.watch-page {
-    position: relative;
-    z-index: 1 !important;
-  }
-
-  
-  header,
-  nav,
-  .navbar,
-  .topbar,
-  .top-nav,
-  .header,
-  .main-header,
-  .site-header,
-  .nav-bar,
-  .app-header {
-    position: relative;
-    z-index: 9999 !important;
-    pointer-events: auto !important;
-  }
-
-  header a,
-  header button,
-  header input,
-  header form,
-  nav a,
-  nav button,
-  nav input,
-  nav form,
-  .navbar a,
-  .navbar button,
-  .navbar input,
-  .navbar form,
-  .topbar a,
-  .topbar button,
-  .topbar input,
-  .topbar form,
-  .top-nav a,
-  .top-nav button,
-  .top-nav input,
-  .top-nav form,
-  .header a,
-  .header button,
-  .header input,
-  .header form,
-  .main-header a,
-  .main-header button,
-  .main-header input,
-  .main-header form {
-    position: relative;
-    z-index: 10000 !important;
-    pointer-events: auto !important;
-  }
-</style>
-
 <div class="page-container watch-page">
   <div class="watch-layout">
 
@@ -68,6 +11,17 @@
           <h1 class="watch-title">{{ watch_data.title }}</h1>
         </div>
 
+        {% if watch_data.status_type == 'live' and watch_data.stream %}
+        <div class="watch-video-embed">
+          <iframe
+            src="{{ watch_data.stream.embed_url }}"
+            title="{{ watch_data.stream.title }}"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+          </iframe>
+        </div>
+        {% else %}
         <div class="watch-video-screen">
           <div class="video-overlay-header">
             <span class="video-clock-pill">{{ watch_data.video_title }}</span>
@@ -143,21 +97,30 @@
             </div>
           </div>
         </div>
+        {% endif %}
       </div>
 
       <!-- Quick Platform Stream Buttons -->
+      {% set sl = watch_data.stream_links or {} %}
       <div class="watch-external-platforms">
+        {% if sl.get('youtube') or (watch_data.status_type == 'live' and watch_data.stream) %}
+        <a href="{{ sl.get('youtube') or watch_data.stream.live_url }}" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--yt">
+          <span class="platform-icon">▶</span>
+          <span>Watch Live on YouTube</span>
+        </a>
+        {% else %}
         <a href="https://www.youtube.com/@VALORANTChampionsTour" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--yt">
           <span class="platform-icon">▶</span>
           <span>VALORANT Champions Tour</span>
         </a>
-        <a href="https://www.tiktok.com/@valorantesports" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--tt">
+        {% endif %}
+        <a href="{{ sl.get('tiktok') or 'https://www.tiktok.com/@valorantesports' }}" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--tt">
           <span class="platform-icon">♪</span>
-          <span>VALORANT Champions Tour</span>
+          <span>{{ 'Watch on TikTok' if sl.get('tiktok') else 'VALORANT Champions Tour' }}</span>
         </a>
-        <a href="https://www.twitch.tv/valorant" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--tw">
+        <a href="{{ sl.get('twitch') or 'https://www.twitch.tv/valorant' }}" target="_blank" rel="noopener noreferrer" class="platform-btn platform-btn--tw">
           <span class="platform-icon">⚲</span>
-          <span>VALORANT Champions Tour</span>
+          <span>{{ 'Watch on Twitch' if sl.get('twitch') else 'VALORANT Champions Tour' }}</span>
         </a>
       </div>
     </div>
@@ -197,9 +160,9 @@
 </div>
 
 <script>
-const CSRF_TOKEN = {{ csrf_token() | tojson }};
-const CURRENT_USER = {{ (user or '') | tojson }};
-const MATCH_ID = {{ (watch_data.id or 'blg-vs-tl') | tojson }};
+const WATCH_CSRF_TOKEN = {{ csrf_token() | tojson }};
+const WATCH_USER = {{ (user or '') | tojson }};
+const WATCH_MATCH_ID = {{ (watch_data.id or 'blg-vs-tl') | tojson }};
 let lastMsgId = null;
 let isPolling = false;
 let isSending = false;
@@ -270,7 +233,7 @@ async function fetchNewMessages() {
   if (isPolling) return;
   isPolling = true;
   try {
-    const params = new URLSearchParams({ match_id: MATCH_ID });
+    const params = new URLSearchParams({ match_id: WATCH_MATCH_ID });
     if (lastMsgId) params.set('since', lastMsgId);
     const res = await fetch(`/api/chat/messages?${params.toString()}`, {
       headers: { 'Accept': 'application/json' }
@@ -305,9 +268,9 @@ async function sendChatMessage() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-Token': CSRF_TOKEN
+        'X-CSRF-Token': WATCH_CSRF_TOKEN
       },
-      body: JSON.stringify({ match_id: MATCH_ID, msg: val })
+      body: JSON.stringify({ match_id: WATCH_MATCH_ID, msg: val })
     });
     const data = await res.json();
     if (data.ok && data.message) {

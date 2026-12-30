@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="page-container" style="min-height: 70vh; display: flex; align-items: center; justify-content: center;">
+  <div style="background: #1b2434; border: 1px solid #334155; border-radius: 16px; padding: 40px 32px; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,0.45);">
+    <div style="font-size: 64px; font-weight: 800; color: #ef4444; line-height: 1;">403</div>
+    <h1 style="margin: 10px 0 8px; font-size: 24px; color: #f8fafc;">Akses Ditolak</h1>
+    <p style="margin: 0 0 24px; font-size: 14px; color: #94a3b8; line-height: 1.55;">
+      Halaman ini khusus <strong style="color:#f1f5f9;">Administrator</strong>.<br>
+      Anda saat ini login sebagai <strong style="color:#f1f5f9;">{{ user }}</strong>
+      ({{ current_role | title if current_role else 'Member' }}).
+    </p>
+    <a href="{{ url_for('home') }}" style="display: inline-block; padding: 11px 22px; border-radius: 8px; background: #334155; color: #fff; font-weight: 700; font-size: 14px; text-decoration: none;">
+      ← Kembali ke Home
+    </a>
+  </div>
+</div>
+{% endblock %}

@@ -3,19 +3,38 @@
 
 <div class="page-container forum-thread-page">
   <!-- Thread Header Card -->
-  <div class="thread-main-card">
-    <h1 class="thread-headline">{{ thread.title }}</h1>
-    <div class="thread-posted-by">Posted By {{ thread.author }}</div>
+  <div class="thread-main-card" style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
+    <div>
+      <h1 class="thread-headline">{{ thread.title }}</h1>
+      <div class="thread-posted-by">Posted By {{ thread.author }}</div>
+    </div>
+    {% if is_admin %}
+    <div style="display:flex;gap:8px;flex-shrink:0;">
+      <a href="{{ url_for('forum_edit', thread_id=thread.id) }}" style="background:#3b82f6;color:#fff;font-size:12px;font-weight:700;padding:7px 12px;border-radius:6px;text-decoration:none;">Edit Thread</a>
+      <form method="post" action="{{ url_for('forum_delete', thread_id=thread.id) }}" onsubmit="return confirm('Hapus thread ini beserta seluruh komentar?');" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" style="background:#ef4444;color:#fff;font-size:12px;font-weight:700;padding:7px 12px;border-radius:6px;border:none;cursor:pointer;">Hapus Thread</button>
+      </form>
+    </div>
+    {% endif %}
   </div>
 
   <!-- Comments Stream -->
   <div class="thread-comments-stream">
     {% for c in thread.comments %}
     <div class="comment-box {% if c.reply_to %}comment-box--reply{% endif %}">
-      <div class="comment-author-bar">
-        <span class="author-name">{{ c.author }}</span>
-        {% if c.reply_to %}
-        <span class="reply-target">↳ membalas {{ c.reply_to }}</span>
+      <div class="comment-author-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <span class="author-name">{{ c.author }}</span>
+          {% if c.reply_to %}
+          <span class="reply-target">↳ membalas {{ c.reply_to }}</span>
+          {% endif %}
+        </div>
+        {% if is_admin %}
+        <form method="post" action="{{ url_for('forum_comment_delete', thread_id=thread.id, comment_index=loop.index0) }}" onsubmit="return confirm('Hapus komentar ini?');" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;cursor:pointer;">Hapus</button>
+        </form>
         {% endif %}
       </div>
       <div class="comment-text">{{ c.text }}</div>
