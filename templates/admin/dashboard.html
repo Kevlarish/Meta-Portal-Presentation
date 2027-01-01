@@ -29,7 +29,7 @@
 </div>
 
 <div class="adm-filter-row">
-  {% for key, label in [('all', 'Semua'), ('live', 'Live'), ('upcoming', 'Upcoming'), ('done', 'Selesai')] %}
+  {% for key, label in [('all', 'Semua'), ('live', 'LIVE'), ('active', 'Active'), ('upcoming', 'Upcoming'), ('done', 'Selesai')] %}
   <a href="{{ url_for('admin_dashboard', status=key, q=search_query or None) }}"
      class="adm-pill{% if status_filter == key %} active{% endif %}">{{ label }}</a>
   {% endfor %}
@@ -76,7 +76,15 @@
             </div>
           </td>
           <td>
-            <span class="adm-badge adm-badge--{{ t.status }}">{{ t.status }}</span>
+            <form method="post" action="{{ url_for('admin_tournament_status', tid=t.id) }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="status" class="adm-status-select adm-status-select--{{ t.status }}" onchange="this.form.submit()" aria-label="Ubah status {{ t.name }}">
+                <option value="live" {% if t.status == 'live' %}selected{% endif %}>LIVE</option>
+                <option value="active" {% if t.status == 'active' %}selected{% endif %}>Active</option>
+                <option value="upcoming" {% if t.status == 'upcoming' %}selected{% endif %}>Upcoming</option>
+                <option value="done" {% if t.status == 'done' %}selected{% endif %}>Selesai</option>
+              </select>
+            </form>
           </td>
           <td>{{ match_counts.get(t.id, 0) }}</td>
           <td style="color:#cbd5e1;font-size:12.5px;">
@@ -109,18 +117,23 @@
     <p>Anda memilih <strong id="modalTourneyName" style="color:#34d399;"></strong>.<br>Silakan pilih aksi yang ingin Anda lakukan:</p>
 
     <div class="adm-modal-btn-stack" id="modalMainActions">
-      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:4px;">
-        <form method="post" id="quickStatusLive" style="flex:1;">
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:4px;flex-wrap:wrap;">
+        <form method="post" id="quickStatusLive" style="flex:1;min-width:75px;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="status" value="live">
-          <button type="submit" class="adm-btn adm-btn--red adm-btn--sm" style="width:100%;">Set LIVE</button>
+          <button type="submit" class="adm-btn adm-btn--red adm-btn--sm" style="width:100%;">LIVE</button>
         </form>
-        <form method="post" id="quickStatusUp" style="flex:1;">
+        <form method="post" id="quickStatusActive" style="flex:1;min-width:75px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="active">
+          <button type="submit" class="adm-btn adm-btn--slate adm-btn--sm" style="width:100%;color:#5eead4;">Active</button>
+        </form>
+        <form method="post" id="quickStatusUp" style="flex:1;min-width:75px;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="status" value="upcoming">
           <button type="submit" class="adm-btn adm-btn--blue adm-btn--sm" style="width:100%;">Upcoming</button>
         </form>
-        <form method="post" id="quickStatusDone" style="flex:1;">
+        <form method="post" id="quickStatusDone" style="flex:1;min-width:75px;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="status" value="done">
           <button type="submit" class="adm-btn adm-btn--green adm-btn--sm" style="width:100%;">Selesai</button>
@@ -160,6 +173,7 @@ function openTourneyModal(id, name, status, siteUrl) {
   document.getElementById('modalBtnViewSite').href = siteUrl || '/matches';
   document.getElementById('modalDeleteForm').action = base + '/delete';
   document.getElementById('quickStatusLive').action = base + '/status';
+  document.getElementById('quickStatusActive').action = base + '/status';
   document.getElementById('quickStatusUp').action = base + '/status';
   document.getElementById('quickStatusDone').action = base + '/status';
   document.getElementById('confirmDeleteInput').value = '';

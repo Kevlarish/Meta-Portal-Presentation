@@ -1653,7 +1653,7 @@ def _parse_player_rows(prefix: str, count: int = 5) -> list[dict]:
 def admin_dashboard():
     q = request.args.get("q", "").strip()
     status_filter = request.args.get("status", "all").lower()
-    if status_filter not in ("all", "live", "upcoming", "done"):
+    if status_filter not in ("all", "live", "upcoming", "active", "done"):
         status_filter = "all"
     tstore = get_tournaments()
     mstore = get_matches()
@@ -1669,7 +1669,7 @@ def admin_dashboard():
         match_counts[m.get("tournament_id", "")] += 1
 
     kpi = {
-        "tournaments_active": sum(1 for t in all_tournaments if t.get("status") in ("live", "upcoming")),
+        "tournaments_active": sum(1 for t in all_tournaments if t.get("status") in ("live", "upcoming", "active")),
         "tournaments_total": len(all_tournaments),
         "matches_upcoming": sum(1 for m in all_matches if m.get("status") in ("upcoming", "live")),
         "matches_pending_result": sum(1 for m in all_matches if m.get("status") != "done"),

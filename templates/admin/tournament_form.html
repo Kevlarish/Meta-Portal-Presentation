@@ -35,7 +35,7 @@
       <div class="adm-field">
         <label for="tStatus">Status</label>
         <select id="tStatus" name="status" class="adm-select">
-          {% for st, label in [('upcoming', 'Upcoming'), ('live', 'Live'), ('done', 'Selesai')] %}
+          {% for st, label in [('live', 'LIVE'), ('active', 'Active'), ('upcoming', 'Upcoming'), ('done', 'Selesai')] %}
           <option value="{{ st }}" {% if (tourney.status or 'upcoming') == st %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>

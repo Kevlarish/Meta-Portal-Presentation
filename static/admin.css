@@ -358,9 +358,26 @@ a { color: inherit; text-decoration: none; }
 }
 
 .adm-badge--live { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+.adm-badge--active { background: rgba(20, 184, 166, 0.24); color: #5eead4; }
 .adm-badge--upcoming { background: rgba(14, 165, 233, 0.22); color: #7dd3fc; }
 .adm-badge--done { background: rgba(34, 197, 94, 0.22); color: #86efac; }
 .adm-badge--featured { background: rgba(245, 158, 11, 0.24); color: #fcd34d; }
+
+.adm-status-select {
+  background: #141c2b;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.adm-status-select--live { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; background: rgba(239, 68, 68, 0.14); }
+.adm-status-select--active { border-color: rgba(20, 184, 166, 0.55); color: #5eead4; background: rgba(20, 184, 166, 0.14); }
+.adm-status-select--upcoming { border-color: rgba(14, 165, 233, 0.55); color: #7dd3fc; background: rgba(14, 165, 233, 0.14); }
+.adm-status-select--done { border-color: rgba(34, 197, 94, 0.55); color: #86efac; background: rgba(34, 197, 94, 0.14); }
 
 .adm-filter-row {
   display: flex;

@@ -27,7 +27,7 @@
       {% if tourney.prize_pool %}<span><strong style="color:#fff;">Prize Pool:</strong> {{ tourney.prize_pool }}</span>{% endif %}
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;">
-      {% for st, label, cls in [('live', 'Set Live', 'adm-btn--red'), ('upcoming', 'Upcoming', 'adm-btn--blue'), ('done', 'Selesai', 'adm-btn--green')] %}
+      {% for st, label, cls in [('live', 'LIVE', 'adm-btn--red'), ('active', 'Active', 'adm-btn--slate'), ('upcoming', 'Upcoming', 'adm-btn--blue'), ('done', 'Selesai', 'adm-btn--green')] %}
       <form method="post" action="{{ url_for('admin_tournament_status', tid=tourney.id) }}" style="display:inline;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="status" value="{{ st }}">

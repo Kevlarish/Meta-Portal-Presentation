@@ -640,6 +640,9 @@ def _safe_url(url: str) -> str:
     return ""
 
 
+TOURNAMENT_STATUSES = ("live", "upcoming", "active", "done")
+
+
 class TournamentStore(_JsonStore):
     def _ensure(self) -> dict:
         if "items" not in self.data or not isinstance(self.data["items"], dict):
@@ -671,7 +674,7 @@ class TournamentStore(_JsonStore):
         st = (status or "").strip().lower()
         out = [dict(v) for v in items.values()]
         out.sort(key=lambda x: int(x.get("num", 9999)))
-        if st in ("live", "upcoming", "done"):
+        if st in TOURNAMENT_STATUSES:
             out = [x for x in out if str(x.get("status", "")).lower() == st]
         if q:
             out = [
@@ -702,7 +705,7 @@ class TournamentStore(_JsonStore):
         name = (name or "").strip()[:120]
         if not name:
             return False, "Nama turnamen wajib diisi.", None
-        status = status.lower() if status.lower() in ("live", "upcoming", "done") else "upcoming"
+        status = status.lower() if status.lower() in TOURNAMENT_STATUSES else "upcoming"
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent or ""):
             accent = "#17b890"
         with self._locked():
@@ -744,7 +747,7 @@ class TournamentStore(_JsonStore):
         name = (name or "").strip()[:120]
         if not name:
             return False, "Nama turnamen wajib diisi."
-        status = status.lower() if status.lower() in ("live", "upcoming", "done") else "upcoming"
+        status = status.lower() if status.lower() in TOURNAMENT_STATUSES else "upcoming"
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent or ""):
             accent = "#17b890"
         with self._locked():
@@ -766,8 +769,8 @@ class TournamentStore(_JsonStore):
 
     def set_status(self, tid: str, status: str) -> tuple[bool, str]:
         status = (status or "").strip().lower()
-        if status not in ("live", "upcoming", "done"):
-            return False, "Status turnamen tidak valid."
+        if status not in TOURNAMENT_STATUSES:
+            return False, "Status turnamen harus LIVE, Upcoming, Active, atau Done."
         with self._locked():
             items = self._ensure()
             if tid not in items:
